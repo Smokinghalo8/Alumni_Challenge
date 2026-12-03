@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NorthStar AI Governance Command Center</title>
+<style>
+  :root {
+    --surface-0: #f4f6f9; --surface-1: #ffffff; --border: #e3e7ee;
+    --text-primary: #191919; --text-secondary: #5c6370; --text-muted: #8a909b;
+    --navy: #0e3d7e; --navy-2: #1757ac;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+    --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+    --grid: #eceff3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; background: var(--surface-0); color: var(--text-primary); font-size: 14px; }
+  header { background: linear-gradient(120deg, #0e3d7e, #1b64be); color: #fff; padding: 18px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: .2px; }
+  header .sub { opacity: .85; font-size: 13px; margin-top: 3px; }
+  header .meta { font-size: 12px; opacity: .9; text-align: right; }
+  .star { display: inline-block; margin-right: 8px; }
+  nav { background: var(--surface-1); border-bottom: 1px solid var(--border); padding: 0 28px; display: flex; gap: 4px; position: sticky; top: 0; z-index: 5; overflow-x: auto; }
+  nav a { padding: 11px 12px; color: var(--text-secondary); text-decoration: none; font-size: 13px; border-bottom: 2px solid transparent; white-space: nowrap; }
+  nav a:hover { color: var(--navy); border-bottom-color: var(--navy); }
+  main { padding: 20px 28px 120px; max-width: 1400px; margin: 0 auto; }
+  section { margin-bottom: 26px; scroll-margin-top: 56px; border-radius: 12px; transition: box-shadow .4s; }
+  section.flash { box-shadow: 0 0 0 3px #84b9f3; }
+  h2 { font-size: 16px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+  h2 .tag { font-size: 11px; font-weight: 600; color: var(--navy-2); background: #e6f0fc; padding: 2px 8px; border-radius: 10px; }
+  .desc { color: var(--text-secondary); font-size: 13px; margin: 0 0 12px; }
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+  .card h3 { margin: 0 0 2px; font-size: 14px; font-weight: 600; }
+  .card .hint { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .kpi .label { font-size: 12px; color: var(--text-secondary); }
+  .kpi .value { font-size: 26px; font-weight: 650; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .kpi .note { font-size: 12px; color: var(--text-muted); }
+  .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 9px; }
+  .pill.bad { background: #fde8e8; color: #a8282a; } .pill.ok { background: #e3f6e6; color: #006c10; } .pill.warn { background: #fff3d6; color: #8a5a00; }
+  .bar-track { height: 6px; background: var(--grid); border-radius: 3px; margin-top: 6px; position: relative; }
+  .bar-fill { height: 6px; border-radius: 3px; background: var(--s1); }
+  .bar-target { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--text-primary); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px; padding: 7px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:hover td { background: #f8fafc; }
+  .scroll { max-height: 360px; overflow: auto; }
+  .tier { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 12px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--text-secondary); margin: 2px 0 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .legend i.line { height: 2px; width: 14px; border-radius: 1px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .controls input, .controls select { font: inherit; font-size: 13px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
+  .controls input { flex: 1; min-width: 180px; }
+  .callout { background: #f0f6ff; border: 1px solid #cce3fd; border-radius: 12px; padding: 14px 16px; }
+  .callout .big { font-size: 24px; font-weight: 650; color: var(--navy); }
+  .callout .row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 13px; border-bottom: 1px dashed #cce3fd; }
+  .callout .row:last-child { border-bottom: 0; font-weight: 650; }
+  svg text { font-family: inherit; }
+  .axis text { fill: var(--text-muted); font-size: 11px; }
+  .lbl { fill: var(--text-secondary); font-size: 12px; }
+  .val { fill: var(--text-primary); font-size: 11px; font-variant-numeric: tabular-nums; }
+  #tip { position: fixed; pointer-events: none; background: #191919; color: #fff; font-size: 12px; padding: 7px 9px; border-radius: 7px; z-index: 50; display: none; max-width: 280px; line-height: 1.4; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  .heat td.h { text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; border: 2px solid #fff; border-radius: 4px; }
+  footer { color: var(--text-muted); font-size: 12px; text-align: center; padding: 10px; }
+
+
+  /* ---------- simple (focus) view ---------- */
+  [data-hidden-by-focus] { display: none !important; }
+  .focus-panel { background: #fff; border: 2px solid #84b9f3; border-radius: 12px; padding: 16px 18px; }
+  .focus-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .focus-head .eyebrow { font-size: 11px; font-weight: 700; color: var(--navy-2); letter-spacing: .6px; text-transform: uppercase; }
+  .focus-head h3 { font-size: 19px; margin: 3px 0 2px; }
+  .focus-head .sub { font-size: 13px; color: var(--text-secondary); }
+  .back-btn { background: var(--navy); color: #fff; border: 0; border-radius: 8px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .back-btn:hover { background: var(--navy-2); }
+  .back-btn small { font-weight: 400; opacity: .75; margin-left: 6px; }
+  .ftiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  @media (max-width: 900px) { .ftiles { grid-template-columns: repeat(2, 1fr); } }
+  .ftile { background: var(--surface-0); border-radius: 10px; padding: 12px 14px; }
+  .ftile .k { font-size: 12px; color: var(--text-secondary); }
+  .ftile .big { font-size: 22px; font-weight: 650; margin: 3px 0 2px; font-variant-numeric: tabular-nums; }
+  .ftile .small { font-size: 12px; color: var(--text-muted); }
+  .plain { background: #f0f6ff; border-radius: 10px; padding: 12px 16px; margin-top: 14px; font-size: 13.5px; }
+  .plain b.t { display: block; margin-bottom: 4px; }
+  .plain ul { margin: 0; padding-left: 18px; } .plain li { margin: 5px 0; line-height: 1.45; }
+  .seatbar { display: flex; height: 30px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 10px 0 8px; }
+  .seatbar div { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+  .factor { display: grid; grid-template-columns: minmax(150px, 1.2fr) 80px minmax(160px, 1.6fr); gap: 4px 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--grid); }
+  .factor .name { font-weight: 600; font-size: 13px; } .factor .det { font-size: 12px; color: var(--text-secondary); }
+  .blocks { display: flex; gap: 4px; } .blocks i { width: 22px; height: 22px; border-radius: 4px; background: #e3e7ee; display: inline-block; }
+  .blocks i.on { background: var(--critical); }
+  .factor .why { font-size: 12.5px; color: var(--text-secondary); }
+  .factor .ok { color: #006c10; font-weight: 600; font-size: 12.5px; }
+  .meter { position: relative; height: 14px; border-radius: 7px; display: flex; overflow: hidden; margin: 0 0 6px; }
+  .meter-wrap { position: relative; padding-top: 20px; margin-top: 8px; }
+  .meter-pin { position: absolute; top: 0; transform: translateX(-50%); font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .meter-pin::after { content: ''; display: block; width: 3px; height: 22px; background: #191919; margin: 1px auto 0; border-radius: 2px; }
+  .meter-scale { position: relative; height: 16px; font-size: 11px; color: var(--text-muted); }
+  .meter-scale span { position: absolute; top: 0; white-space: nowrap; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13px; }
+  .facts dt { color: var(--text-secondary); } .facts dd { margin: 0; font-weight: 500; }
+  tr.clickable { cursor: pointer; }
+
+  /* ---------- world map ---------- */
+  .map-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .grad { width: 160px; height: 10px; border-radius: 5px; display: inline-block; }
+  #world-map svg .rg { transition: opacity .15s; cursor: default; }
+  .office-lbl { font-size: 11.5px; font-weight: 600; fill: #191919; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+  .map-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .gear-btn { font: inherit; font-size: 13px; font-weight: 600; color: var(--navy); background: #f0f6ff; border: 1px solid #cce3fd; border-radius: 8px; padding: 6px 11px; cursor: pointer; white-space: nowrap; }
+  .gear-btn:hover, .gear-btn[aria-expanded="true"] { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .map-settings { background: #f7f9fc; border: 1px solid #cce3fd; border-radius: 12px; padding: 12px 16px 14px; margin: 4px 0 10px; }
+  .ms-grid { display: grid; grid-template-columns: 1.7fr 1fr 1fr; gap: 6px 26px; }
+  @media (max-width: 1000px) { .ms-grid { grid-template-columns: 1fr; } }
+  .ms-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 15px; }
+  .ms-x { background: none; border: 0; font-size: 20px; cursor: pointer; color: var(--text-secondary); }
+  .ms-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin: 12px 0 6px; }
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  @media (max-width: 700px) { .swatches { grid-template-columns: 1fr 1fr; } }
+  .swatch { display: flex; flex-direction: column; gap: 4px; align-items: stretch; text-align: left; font: inherit; font-size: 12px; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; cursor: pointer; }
+  .swatch.on { border-color: var(--navy); box-shadow: 0 0 0 2px #84b9f3; }
+  .sw-bar { height: 10px; border-radius: 4px; display: block; }
+  .ms-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+  .ms-row label { display: inline-flex; align-items: center; gap: 6px; }
+  .ms-row input[type=color] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: none; cursor: pointer; }
+  .ms-row input[type=number] { width: 64px; font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; }
+  .ms-preview { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 12px; color: var(--text-secondary); }
+  .ms-preview span { display: inline-flex; align-items: center; gap: 5px; } .ms-preview i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .ms-foot { display: flex; justify-content: flex-start; gap: 8px; margin-top: 14px; }
+  .ms-btn { font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; padding: 7px 14px; cursor: pointer; background: var(--navy); color: #fff; border: 1px solid var(--navy); }
+  .ms-btn.ghost { background: #fff; color: var(--navy); }
+  /* ---------- approvals ---------- */
+  .pill.info { background: #e6f0fc; color: #1757ac; }
+  .rec-box { border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; display: flex; gap: 14px; align-items: flex-start; }
+  .rec-box .big { font-size: 20px; font-weight: 700; } .rec-box ul { margin: 6px 0 0; padding-left: 18px; } .rec-box li { margin: 3px 0; }
+  .rec-box .ico { font-size: 26px; line-height: 1; }
+  .chk { display: grid; grid-template-columns: 26px 1fr; gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid var(--grid); align-items: start; }
+  .chk .i { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; }
+  .chk .n { font-weight: 600; font-size: 13px; } .chk .d { grid-column: 2; font-size: 12px; color: var(--text-secondary); }
+  .mini { display: inline-block; width: 60px; height: 6px; background: var(--grid); border-radius: 3px; vertical-align: middle; margin-right: 6px; overflow: hidden; }
+  .mini b { display: block; height: 6px; background: var(--good); }
+  .decide { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .decide input { flex: 1; min-width: 200px; font: inherit; font-size: 13px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+  .decide button { font: inherit; font-size: 13px; font-weight: 600; border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; color: #fff; }
+
+  /* ---------- chatbot ---------- */
+  #chat-btn { position: fixed; right: 22px; bottom: 22px; z-index: 40; background: var(--navy); color: #fff; border: 0; border-radius: 28px; padding: 12px 18px; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px rgba(14,61,126,.35); display: flex; align-items: center; gap: 8px; }
+  #chat-btn:hover { background: var(--navy-2); }
+  #chat { position: fixed; right: 22px; bottom: 80px; width: 360px; max-width: calc(100vw - 30px); height: 480px; max-height: calc(100vh - 110px); background: #fff; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.18); z-index: 41; display: none; flex-direction: column; overflow: hidden; }
+  #chat.open { display: flex; }
+  #chat .top { background: var(--navy); color: #fff; padding: 11px 14px; display: flex; justify-content: space-between; align-items: center; }
+  #chat .top b { font-size: 14px; } #chat .top small { display: block; opacity: .8; font-size: 11px; }
+  #chat .top button { background: transparent; border: 0; color: #fff; font-size: 18px; cursor: pointer; }
+  #msgs { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #f7f9fc; }
+  .m { padding: 8px 11px; border-radius: 11px; max-width: 88%; white-space: pre-wrap; line-height: 1.45; font-size: 13px; }
+  .m.bot { background: #fff; border: 1px solid var(--border); align-self: flex-start; }
+  .m.me { background: var(--s1); color: #fff; align-self: flex-end; }
+  #chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 10px 0; background: #fff; }
+  #chips button { font: inherit; font-size: 11.5px; border: 1px solid #cce3fd; background: #f0f6ff; color: var(--navy); border-radius: 12px; padding: 3px 9px; cursor: pointer; }
+  #chat form { display: flex; gap: 6px; padding: 10px; background: #fff; }
+  #chat input { flex: 1; font: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+  #chat form button { font: inherit; background: var(--navy); color: #fff; border: 0; border-radius: 8px; padding: 0 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1><span class="star">✦</span>NorthStar AI Governance Command Center</h1>
+    <div class="sub">MVP prototype · aligned to NIST AI RMF (Govern · Map · Measure · Manage) · mock data</div>
+  </div>
+  <div class="meta" id="meta">Loading…</div>
+</header>
+<nav>
+  <a href="#kpis">Overview</a><a href="#map">Risk map</a><a href="#roi">AI models &amp; ROI</a><a href="#adoption">Adoption</a>
+  <a href="#agents">Agent risk</a><a href="#approvals">Approvals</a><a href="#training">Workforce training</a><a href="#shadow">Shadow AI</a><a href="#maturity">Maturity</a>
+</nav>
+
+<main>
+  <section id="kpis">
+    <h2>Governance at a glance <span class="tag">MEASURE</span></h2>
+    <p class="desc">Headline indicators requested in the RFP: risk exposure, workforce readiness, adoption, value and ROI.</p>
+    <div class="kpis" id="kpi-grid"></div>
+  </section>
+
+
+  <section id="map">
+    <h2 style="position:relative">Where is AI risk highest? <span class="tag">MAP</span><span class="tag">MEASURE</span></h2>
+    <p class="desc">Risk index from 0 (low) to 100 (high) for each region where NorthStar operates. It combines high-risk agents, agents with no owner, untrained staff, shadow AI use and NIST maturity. The weights are in the Assumptions sheet. Circles are offices, sized by headcount.</p>
+    <div class="card" style="position:relative">
+      <div class="map-top"><div class="legend" id="map-legend"></div>
+        <div class="map-tools"><span class="hint" style="margin:0">Hover a region or office for the breakdown. Grey = no NorthStar presence.</span>
+          <button type="button" id="map-gear" class="gear-btn" aria-expanded="false" aria-controls="map-settings" title="Change the map colors">⚙ Map colors</button></div></div>
+      <div id="map-settings" class="map-settings" hidden></div>
+      <div id="world-map"></div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h3>What drives each region's score</h3><div class="hint">Points contributed by each factor (bar length = risk index)</div>
+        <div class="legend" id="drivers-legend"></div><div id="region-drivers"></div></div>
+      <div class="card"><h3>Offices ranked by risk</h3><div class="hint">Same index, calculated per office</div>
+        <div class="legend" id="drivers-legend-2"></div><div id="office-drivers"></div></div>
+    </div>
+  </section>
+
+  <section id="roi">
+    <h2>AI models: value, cost &amp; ROI <span class="tag">MEASURE</span></h2>
+    <p class="desc">Every AI platform named in the RFP. Value = active users × hours saved × hourly rate × realization %. Risk-adjusted ROI subtracts each platform's expected annual risk cost.</p>
+    <div class="grid g2">
+      <div class="card">
+        <h3>ROI vs risk-adjusted ROI</h3>
+        <div class="hint">Annual, sanctioned platforms. Shadow AI has no measured value.</div>
+        <div class="legend"><span><i style="background:var(--s1)"></i>ROI</span><span><i style="background:var(--s2)"></i>Risk-adjusted ROI</span></div>
+        <div id="roi-chart"></div>
+      </div>
+      <div class="card">
+        <h3>The business case for governance</h3>
+        <div class="hint">What the governance program pays back each year (from the Assumptions sheet)</div>
+        <div class="callout" id="gov-case"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>Model scorecard</h3>
+      <div class="hint">Idle seats = licensed minus monthly active users - reclaimable spend. <b>Click a row for a simple chart view.</b></div>
+      <div style="overflow-x:auto"><table id="roi-table"></table></div>
+    </div>
+  </section>
+
+  <section id="adoption">
+    <h2>Adoption trend <span class="tag">MEASURE</span></h2>
+    <p class="desc">Monthly active users by AI platform, Jan–Nov 2026.</p>
+    <div class="card">
+      <div class="legend" id="usage-legend"></div>
+      <div id="usage-chart"></div>
+    </div>
+  </section>
+
+  <section id="agents">
+    <h2>AI agent inventory &amp; risk <span class="tag">MAP</span><span class="tag">MANAGE</span></h2>
+    <p class="desc">Each discovered agent is scored on data sensitivity, permission scope, ownership, registration and platform. Score ≥ 6 = High.</p>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Active agents by platform and risk tier</h3>
+        <div class="legend"><span><i style="background:var(--critical)"></i>High</span><span><i style="background:var(--warning)"></i>Medium</span><span><i style="background:var(--good)"></i>Low</span></div>
+        <div id="agent-platform"></div>
+      </div>
+      <div class="card">
+        <h3>Active agents by office</h3>
+        <div class="legend"><span><i style="background:var(--critical)"></i>High</span><span><i style="background:var(--warning)"></i>Medium</span><span><i style="background:var(--good)"></i>Low</span></div>
+        <div id="agent-office"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>Agent register</h3>
+      <div class="controls">
+        <input id="ag-search" placeholder="Search name, owner, business unit, ID…">
+        <select id="ag-tier"><option value="">All tiers</option><option>High</option><option>Medium</option><option>Low</option></select>
+        <select id="ag-office"><option value="">All offices</option></select>
+        <select id="ag-owner"><option value="">Any owner</option><option value="none">No owner (orphaned)</option></select>
+      </div>
+      <div class="scroll"><table id="ag-table"></table></div>
+      <div class="hint" id="ag-count" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+
+  <section id="approvals">
+    <h2>New agent approvals: should we add another AI agent? <span class="tag">GOVERN</span><span class="tag">MANAGE</span></h2>
+    <p class="desc">Every request to build a new agent is scored automatically for projected risk, business case, required reviews and overlap with agents that already exist. It is then routed to the right decision-maker. Click a request to see everything needed to decide, and record the decision.</p>
+    <div class="kpis" id="appr-kpis"></div>
+    <div class="card" style="margin-top:14px">
+      <div class="controls">
+        <select id="appr-filter"><option value="Pending">Waiting for a decision</option><option value="">All requests</option><option value="decided">Already decided</option></select>
+        <div class="legend" id="appr-legend" style="margin:0;align-items:center"></div>
+      </div>
+      <div style="overflow-x:auto"><table id="appr-table"></table></div>
+    </div>
+  </section>
+
+  <section id="training">
+    <h2>Workforce readiness: Safe AI Usage training <span class="tag">GOVERN</span></h2>
+    <p class="desc">Core modules = Acceptable Use + Data Handling. Employees across all 8 offices and every role group, from Houston headquarters to remote field sites.</p>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Completion by office</h3>
+        <div class="hint">Black tick = <span id="target-lbl"></span> target</div>
+        <div id="train-office"></div>
+      </div>
+      <div class="card">
+        <h3>Completion by role group</h3>
+        <div class="hint">Field and call-centre staff need offline / mobile-first delivery</div>
+        <div id="train-role"></div>
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card">
+        <h3>Cumulative completion by region</h3>
+        <div class="hint">Program launched March 2026 after the Internal Audit finding</div>
+        <div class="legend" id="trend-legend"></div>
+        <div id="train-trend"></div>
+      </div>
+      <div class="card">
+        <h3>Office detail</h3>
+        <div class="scroll"><table id="train-table"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="shadow">
+    <h2>Shadow AI <span class="tag">MAP</span><span class="tag">MANAGE</span></h2>
+    <p class="desc">Unsanctioned AI tool usage detected through endpoint and cloud-app monitoring (mock Defender for Cloud Apps data).</p>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Unique shadow AI users per month</h3>
+        <div class="hint" id="shadow-hint"></div>
+        <div id="shadow-trend"></div>
+      </div>
+      <div class="card">
+        <h3>Latest month by tool category</h3>
+        <div class="hint">Where to point sanctioned alternatives first</div>
+        <div id="shadow-cat"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="maturity">
+    <h2>AI maturity: business units vs acquired entities <span class="tag">GOVERN</span></h2>
+    <p class="desc">NIST AI RMF function scores, 1 (Initial) to 5 (Optimized). Darker = more mature.</p>
+    <div class="card"><div style="overflow-x:auto"><table class="heat" id="mat-table"></table></div></div>
+  </section>
+  <footer>NorthStar Resources Corporation is fictitious. All figures are mock data for the Alumni Challenge 2026. Data source: <span id="src"></span></footer>
+</main>
+
+<div id="tip"></div>
+
+<!-- ============ Chatbot ============ -->
+<button id="chat-btn" aria-label="Open chatbot">💬 Ask Navigator</button>
+<div id="chat" role="dialog" aria-label="NorthStar Navigator chatbot">
+  <div class="top"><div><b>NorthStar Navigator</b><small>Rule-based helper · answers from the Excel data</small></div><button id="chat-x" aria-label="Close">×</button></div>
+  <div id="msgs"></div>
+  <div id="chips"></div>
+  <form id="chat-form"><input id="chat-in" placeholder="Type a command, e.g. roi claude" autocomplete="off"><button>Send</button></form>
+</div>
+
+<script>
+const SERIES = ['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+const TIER = { High: '#dc3c3d', Medium: '#fbb315', Low: '#0aac23' };
+const NS = 'http://www.w3.org/2000/svg';
+let D = null;
+
+// ---------- formatting ----------
+const fmtInt = v => v == null ? '–' : Math.round(v).toLocaleString('en-US');
+const fmtPct = v => v == null ? '–' : Math.round(v * 100) + '%';
+const fmtMoney = v => {
+  if (v == null) return '–';
+  const s = v < 0 ? '-' : ''; v = Math.abs(v);
+  if (v >= 1e6) return s + '$' + (v / 1e6).toFixed(1) + 'M';
+  if (v >= 1e3) return s + '$' + Math.round(v / 1e3) + 'K';
+  return s + '$' + Math.round(v);
+};
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const short = m => m.replace(' (unsanctioned tools)', '').replace(' (Anthropic)', '').replace('Azure AI Foundry custom agents', 'Azure AI agents').replace('Copilot+ PC on-device AI', 'Copilot+ PC (on-device)');
+
+// ---------- tooltip ----------
+const tip = document.getElementById('tip');
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = 'block'; moveTip(e); }
+function moveTip(e) {
+  const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+  const y = Math.min(e.clientY + 14, window.innerHeight - tip.offsetHeight - 8);
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+function hover(el, html) {
+  el.addEventListener('mouseenter', e => showTip(e, typeof html === 'function' ? html() : html));
+  el.addEventListener('mousemove', moveTip);
+  el.addEventListener('mouseleave', hideTip);
+}
+
+// ---------- tiny SVG helpers ----------
+function svg(w, h) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('width', '100%'); s.style.display = 'block'; return s; }
+function el(name, attrs, parent, text) {
+  const n = document.createElementNS(NS, name);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text != null) n.textContent = text;
+  if (parent) parent.appendChild(n);
+  return n;
+}
+/** horizontal bar with 4px rounded data-end, square at the baseline */
+function hbarPath(x0, y, w, h) {
+  if (w <= 0) return '';
+  const r = Math.min(4, w, h / 2);
+  return `M${x0},${y}H${x0 + w - r}Q${x0 + w},${y} ${x0 + w},${y + r}V${y + h - r}Q${x0 + w},${y + h} ${x0 + w - r},${y + h}H${x0}Z`;
+}
+function vbarPath(x, yBase, w, h) {
+  if (h <= 0) return '';
+  const r = Math.min(4, h, w / 2), y = yBase - h;
+  return `M${x},${yBase}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${yBase}Z`;
+}
+
+/**
+ * Grouped horizontal bars. rows: [{label, values:[..], tips:[..]}]; handles negatives with a zero line.
+ */
+function groupedHBar(host, rows, colors, fmt, opts = {}) {
+  const W = Math.max(360, host.clientWidth || 620), labelW = opts.labelW || 170, rowH = 18 * colors.length + 14, pad = 24;
+  const H = rows.length * rowH + pad;
+  const all = rows.flatMap(r => r.values.filter(v => v != null));
+  const min = Math.min(0, ...all), max = Math.max(0, ...all, opts.max || 0);
+  const gutter = min < 0 ? 48 : 0; // room for negative value labels
+  const plotW = W - labelW - 60 - gutter;
+  const x = v => labelW + gutter + (v - min) / (max - min || 1) * plotW;
+  const s = svg(W, H);
+  // zero line
+  el('line', { x1: x(0), x2: x(0), y1: 4, y2: H - pad + 4, stroke: '#c8cdd5' }, s);
+  rows.forEach((r, i) => {
+    const y0 = i * rowH + 8;
+    el('text', { x: labelW - 10, y: y0 + rowH / 2 - 3, 'text-anchor': 'end', class: 'lbl', 'dominant-baseline': 'middle' }, s, r.label);
+    r.values.forEach((v, j) => {
+      if (v == null) { el('text', { x: x(0) + 6, y: y0 + j * 18 + 9, class: 'val', 'dominant-baseline': 'middle', fill: '#8a909b' }, s, 'not measured'); return; }
+      const y = y0 + j * 18, w = Math.abs(x(v) - x(0));
+      let p;
+      if (v >= 0) p = el('path', { d: hbarPath(x(0), y, w, 14), fill: colors[j] }, s);
+      else { p = el('path', { d: hbarPath(x(0), y, w, 14), fill: colors[j], transform: `translate(${2 * x(0)},0) scale(-1,1)` }, s); }
+      el('text', { x: v >= 0 ? x(v) + 5 : x(v) - 5, y: y + 8, 'text-anchor': v >= 0 ? 'start' : 'end', class: 'val', 'dominant-baseline': 'middle' }, s, fmt(v));
+      const hit = el('rect', { x: labelW, y, width: plotW + gutter + 50, height: 16, fill: 'transparent' }, s);
+      hover(hit, r.tips ? r.tips[j] : `${esc(r.label)}: ${fmt(v)}`);
+    });
+  });
+  host.innerHTML = ''; host.appendChild(s);
+}
+
+/** Single-value horizontal bars with optional target tick. */
+function hBars(host, rows, color, fmt, opts = {}) {
+  const W = Math.max(360, host.clientWidth || 620), labelW = opts.labelW || 190, rowH = 26;
+  const H = rows.length * rowH + 10;
+  const max = opts.max || Math.max(...rows.map(r => r.value)) || 1;
+  const plotW = W - labelW - 50;
+  const s = svg(W, H);
+  rows.forEach((r, i) => {
+    const y = i * rowH + 6;
+    el('text', { x: labelW - 10, y: y + 8, 'text-anchor': 'end', class: 'lbl', 'dominant-baseline': 'middle' }, s, r.label);
+    el('rect', { x: labelW, y, width: plotW, height: 16, fill: '#f1f3f6', rx: 3 }, s);
+    const w = r.value / max * plotW;
+    el('path', { d: hbarPath(labelW, y, w, 16), fill: r.color || color }, s);
+    let lx = labelW + w + 5;
+    if (opts.target != null) {
+      const tx = labelW + opts.target / max * plotW;
+      if (lx > tx - 34 && lx < tx + 6) lx = tx + 6; // keep the value clear of the target tick
+      el('line', { x1: tx, x2: tx, y1: y - 3, y2: y + 19, stroke: '#191919', 'stroke-width': 2 }, s);
+    }
+    el('text', { x: lx, y: y + 8, class: 'val', 'dominant-baseline': 'middle' }, s, fmt(r.value));
+    const hit = el('rect', { x: 0, y: y - 4, width: W, height: rowH, fill: 'transparent' }, s);
+    hover(hit, r.tip || `${esc(r.label)}: ${fmt(r.value)}`);
+  });
+  host.innerHTML = ''; host.appendChild(s);
+}
+
+/** Stacked horizontal bars (risk tiers). */
+function stackedHBar(host, rows, keys, colors, opts = {}) {
+  const W = Math.max(360, host.clientWidth || 620), labelW = opts.labelW || 190, rowH = 26;
+  const H = rows.length * rowH + 10;
+  const max = Math.max(...rows.map(r => keys.reduce((a, k) => a + (r.values[k] || 0), 0))) || 1;
+  const plotW = W - labelW - 50;
+  const s = svg(W, H);
+  rows.forEach((r, i) => {
+    const y = i * rowH + 6;
+    el('text', { x: labelW - 10, y: y + 8, 'text-anchor': 'end', class: 'lbl', 'dominant-baseline': 'middle' }, s, r.label);
+    let x = labelW, total = 0;
+    const segs = keys.filter(k => (r.values[k] || 0) > 0);
+    segs.forEach((k, j) => {
+      const v = r.values[k], w = v / max * plotW;
+      const last = j === segs.length - 1;
+      const gap = last ? 0 : 2; // 2px surface gap between segments
+      el('path', { d: last ? hbarPath(x, y, w, 16) : `M${x},${y}h${Math.max(0, w - gap)}v16h${-Math.max(0, w - gap)}Z`, fill: colors[k] }, s);
+      x += w; total += v;
+    });
+    el('text', { x: x + 5, y: y + 8, class: 'val', 'dominant-baseline': 'middle' }, s, opts.fmt ? opts.fmt(total) : total);
+    const hit = el('rect', { x: 0, y: y - 4, width: W, height: rowH, fill: 'transparent' }, s);
+    hover(hit, `<b>${esc(r.label)}</b><br>` + keys.map(k => `<span class="dot" style="background:${colors[k]}"></span> ${k}: ${opts.fmt ? opts.fmt(r.values[k] || 0) : r.values[k] || 0}`).join('<br>') + `<br>Total: ${opts.fmt ? opts.fmt(total) : total}`);
+  });
+  host.innerHTML = ''; host.appendChild(s);
+}
+
+/** Multi-series line chart with crosshair tooltip. series: [{name, values, color}] */
+function lineChart(host, labels, series, fmt, opts = {}) {
+  const W = Math.max(360, host.clientWidth || 680), H = opts.h || 260, L = 54, R = opts.directLabels ? 110 : 16, T = 12, B = 28;
+  const all = series.flatMap(s => s.values);
+  const max = opts.max || niceMax(Math.max(...all, opts.target || 0));
+  const x = i => L + i * (W - L - R) / Math.max(1, labels.length - 1);
+  const y = v => T + (1 - v / max) * (H - T - B);
+  const s = svg(W, H);
+  const ax = el('g', { class: 'axis' }, s);
+  for (let k = 0; k <= 4; k++) {
+    const v = max * k / 4;
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: '#eceff3' }, ax);
+    el('text', { x: L - 8, y: y(v), 'text-anchor': 'end', 'dominant-baseline': 'middle' }, ax, fmt(v));
+  }
+  labels.forEach((lab, i) => el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, ax, monthLabel(lab)));
+  if (opts.target != null) {
+    el('line', { x1: L, x2: W - R, y1: y(opts.target), y2: y(opts.target), stroke: '#191919', 'stroke-dasharray': '4 4' }, s);
+    el('text', { x: W - R - 4, y: y(opts.target) - 6, 'text-anchor': 'end', class: 'val' }, s, 'Target ' + fmt(opts.target));
+  }
+  if (opts.marker != null) {
+    const mx = x(opts.marker.index);
+    el('line', { x1: mx, x2: mx, y1: T, y2: H - B, stroke: '#8a909b', 'stroke-dasharray': '3 3' }, s);
+    el('text', { x: mx + 5, y: T + 10, class: 'val' }, s, opts.marker.text);
+  }
+  series.forEach(se => {
+    const d = se.values.map((v, i) => (i ? 'L' : 'M') + x(i) + ',' + y(v)).join('');
+    el('path', { d, fill: 'none', stroke: se.color, 'stroke-width': 2, 'stroke-linejoin': 'round' }, s);
+  });
+  if (opts.directLabels) { // end-of-line labels, nudged apart so they never collide
+    const labs = series.map(se => ({ n: se.name, y: y(se.values[se.values.length - 1]) })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 14) labs[i].y = labs[i - 1].y + 14;
+    labs.forEach(l => el('text', { x: W - R + 6, y: Math.max(T + 6, l.y), class: 'lbl', 'dominant-baseline': 'middle' }, s, l.n));
+  }
+  // crosshair
+  const cross = el('line', { y1: T, y2: H - B, stroke: '#191919', 'stroke-width': 1, opacity: 0 }, s);
+  const dots = series.map(se => el('circle', { r: 4, fill: se.color, stroke: '#fff', 'stroke-width': 2, opacity: 0 }, s));
+  const hit = el('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: 'transparent' }, s);
+  hit.addEventListener('mousemove', e => {
+    const box = s.getBoundingClientRect();
+    const px = (e.clientX - box.left) * W / box.width;
+    const i = Math.max(0, Math.min(labels.length - 1, Math.round((px - L) / ((W - L - R) / Math.max(1, labels.length - 1)))));
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', .3);
+    dots.forEach((d, k) => { d.setAttribute('cx', x(i)); d.setAttribute('cy', y(series[k].values[i])); d.setAttribute('opacity', 1); });
+    const rows = series.map(se => ({ n: se.name, v: se.values[i], c: se.color })).sort((a, b) => b.v - a.v);
+    showTip(e, `<b>${monthLabel(labels[i], true)}</b><br>` + rows.map(r => `<span class="dot" style="background:${r.c}"></span> ${esc(r.n)}: ${fmt(r.v)}`).join('<br>'));
+  });
+  hit.addEventListener('mouseleave', () => { hideTip(); cross.setAttribute('opacity', 0); dots.forEach(d => d.setAttribute('opacity', 0)); });
+  host.innerHTML = ''; host.appendChild(s);
+}
+
+/** Simple vertical bars (one series) */
+function vBars(host, labels, values, color, fmt, opts = {}) {
+  const W = Math.max(360, host.clientWidth || 620), H = 240, L = 48, R = 10, T = 18, B = 28;
+  const max = niceMax(Math.max(...values));
+  const n = labels.length, slot = (W - L - R) / n, bw = Math.min(34, slot - 8);
+  const y = v => T + (1 - v / max) * (H - T - B);
+  const s = svg(W, H);
+  const ax = el('g', { class: 'axis' }, s);
+  for (let k = 0; k <= 4; k++) {
+    const v = max * k / 4;
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: '#eceff3' }, ax);
+    el('text', { x: L - 8, y: y(v), 'text-anchor': 'end', 'dominant-baseline': 'middle' }, ax, fmt(v));
+  }
+  values.forEach((v, i) => {
+    const xx = L + i * slot + (slot - bw) / 2;
+    const c = typeof color === 'function' ? color(i) : color;
+    el('path', { d: vbarPath(xx, y(0), bw, y(0) - y(v)), fill: c }, s);
+    el('text', { x: xx + bw / 2, y: H - 8, 'text-anchor': 'middle' }, ax, monthLabel(labels[i]));
+    if (opts.labelIdx && opts.labelIdx.includes(i)) el('text', { x: xx + bw / 2, y: y(v) - 5, 'text-anchor': 'middle', class: 'val' }, s, fmt(v));
+    const hit = el('rect', { x: L + i * slot, y: T, width: slot, height: H - T - B, fill: 'transparent' }, s);
+    hover(hit, opts.tip ? opts.tip(i) : `${monthLabel(labels[i], true)}: ${fmt(v)}`);
+  });
+  if (opts.marker != null) {
+    const mx = L + opts.marker.index * slot;
+    el('line', { x1: mx, x2: mx, y1: T - 6, y2: H - B, stroke: '#8a909b', 'stroke-dasharray': '3 3' }, s);
+    el('text', { x: mx + 5, y: T - 4, class: 'val' }, s, opts.marker.text);
+  }
+  host.innerHTML = ''; host.appendChild(s);
+}
+
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+function monthLabel(m, long) {
+  const [yy, mm] = String(m).split('-');
+  const names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return names[+mm - 1] ? names[+mm - 1] + (long ? ' ' + yy : '') : m;
+}
+
+// ---------- render sections ----------
+function renderKpis() {
+  const k = D.kpis;
+  const trainGap = k.trainingCompletionPct - k.trainingTargetPct;
+  const tiles = [
+    { label: 'Active AI agents', value: fmtInt(k.activeAgents), note: `${fmtInt(k.unregisteredAgents)} not in inventory`, pill: ['warn', 'needs registration'] },
+    { label: 'High-risk agents', value: fmtInt(k.highRiskAgents), note: 'score ≥ 6 of 11', pill: ['bad', 'remediate first'] },
+    { label: 'Orphaned agents', value: fmtInt(k.orphanedAgents), note: 'no named owner', pill: ['bad', 'assign or retire'] },
+    { label: 'Safe AI training complete', value: fmtPct(k.trainingCompletionPct), note: `target ${fmtPct(k.trainingTargetPct)} · attested ${fmtPct(k.policyAttestedPct)}`, bar: [k.trainingCompletionPct, k.trainingTargetPct], pill: trainGap >= 0 ? ['ok', 'on target'] : ['warn', `${Math.round(-trainGap * 100)} pts to go`] },
+    { label: 'Shadow AI users', value: fmtInt(k.shadowUsersLatest), note: `peak ${fmtInt(k.shadowUsersPeak)}`, pill: ['ok', `▼ ${fmtPct((k.shadowUsersPeak - k.shadowUsersLatest) / k.shadowUsersPeak)} from peak`] },
+    { label: 'AI portfolio ROI', value: fmtPct(k.portfolioRoiPct), note: `net value ${fmtMoney(k.netValue)}/yr` },
+    { label: 'Annual AI risk exposure', value: fmtMoney(k.riskExposure), note: 'expected loss, all platforms', pill: ['bad', 'unmitigated'] },
+    { label: 'Idle license spend', value: fmtMoney(k.idleLicenseSpend), note: 'paid seats with no monthly use', pill: ['warn', 'reclaimable'] },
+  ];
+  document.getElementById('kpi-grid').innerHTML = tiles.map(t => `
+    <div class="kpi"><div class="label">${t.label}</div><div class="value">${t.value}</div>
+    <div class="note">${t.note}</div>
+    ${t.bar ? `<div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, t.bar[0] * 100)}%"></div><div class="bar-target" style="left:${t.bar[1] * 100}%"></div></div>` : ''}
+    ${t.pill ? `<div style="margin-top:7px"><span class="pill ${t.pill[0]}">${t.pill[1]}</span></div>` : ''}</div>`).join('');
+}
+
+function renderRoi() {
+  const rows = D.roi.map(r => ({
+    label: short(r.model),
+    values: [r.roiPct, r.riskAdjustedRoiPct],
+    tips: [
+      `<b>${esc(r.model)}</b><br>ROI ${fmtPct(r.roiPct)}<br>Value ${fmtMoney(r.annualValue)} · Cost ${fmtMoney(r.annualCost)}`,
+      `<b>${esc(r.model)}</b><br>Risk-adjusted ROI ${fmtPct(r.riskAdjustedRoiPct)}<br>Annual risk cost ${fmtMoney(r.annualRiskCost)}`
+    ]
+  }));
+  groupedHBar(document.getElementById('roi-chart'), rows, [SERIES[0], SERIES[1]], fmtPct, { labelW: 170 });
+
+  const p = D.portfolio;
+  document.getElementById('gov-case').innerHTML = `
+    <div class="hint" style="margin:0">Governance program ROI</div>
+    <div class="big">${fmtPct(p.governanceRoiPct)}</div>
+    <div class="hint">Benefit ${fmtMoney(p.governanceBenefit)} / yr vs program cost ${fmtMoney(p.governanceProgramCost)} / yr</div>
+    <div class="row"><span>Annual AI risk exposure (all platforms)</span><b>${fmtMoney(p.riskExposure)}</b></div>
+    <div class="row"><span>Risk avoided by controls (target reduction)</span><b>${fmtMoney(p.riskAvoided)}</b></div>
+    <div class="row"><span>Idle licenses reclaimed</span><b>${fmtMoney(p.idleLicenseSpend)}</b></div>
+    <div class="row"><span>Governance program run cost</span><b>-${fmtMoney(p.governanceProgramCost)}</b></div>
+    <div class="row"><span>Net annual benefit of governance</span><b>${fmtMoney(p.governanceBenefit - p.governanceProgramCost)}</b></div>
+    <div class="hint" style="margin:10px 0 0">AI portfolio today: ${fmtMoney(p.annualValue)} value on ${fmtMoney(p.annualCost)} cost (${fmtPct(p.roiPct)} ROI)</div>`;
+
+  const statusPill = r => r.sanctioned ? (r.status.toLowerCase().includes('gap') || r.status.toLowerCase().includes('partial') ? 'warn' : 'ok') : 'bad';
+  document.getElementById('roi-table').innerHTML = `
+    <tr><th>Model / platform</th><th>Deployment</th><th>Status</th><th class="num">Licensed</th><th class="num">Monthly active</th><th class="num">Adoption</th>
+    <th class="num">Annual value</th><th class="num">Annual cost</th><th class="num">ROI</th><th class="num">Risk-adj. ROI</th><th class="num">Payback</th><th class="num">Idle seats</th></tr>` +
+    D.roi.map(r => `<tr class="clickable" data-model="${esc(r.model)}" title="Click for a simple chart view. ${esc(r.notes)}">
+      <td><b>${esc(r.model)}</b><br><span style="color:var(--text-muted);font-size:12px">${esc(r.vendor)}</span></td>
+      <td>${esc(r.deployment)}</td><td><span class="pill ${statusPill(r)}">${esc(r.status)}</span></td>
+      <td class="num">${r.licensed ? fmtInt(r.licensed) : '–'}</td><td class="num">${fmtInt(r.activeUsers)}</td><td class="num">${fmtPct(r.adoptionPct)}</td>
+      <td class="num">${r.sanctioned ? fmtMoney(r.annualValue) : 'unmeasured'}</td><td class="num">${fmtMoney(r.annualCost)}</td>
+      <td class="num">${fmtPct(r.roiPct)}</td><td class="num">${fmtPct(r.riskAdjustedRoiPct)}</td>
+      <td class="num">${r.paybackMonths != null ? r.paybackMonths.toFixed(1) + ' mo' : '–'}</td>
+      <td class="num">${r.idleLicenses ? fmtInt(r.idleLicenses) + '<br><span style="color:var(--text-muted);font-size:12px">' + fmtMoney(r.idleLicenseSpend) + '/yr</span>' : '–'}</td></tr>`).join('');
+  document.getElementById('roi-table').onclick = e => { const tr = e.target.closest('tr[data-model]'); if (tr) applyView({ type: 'model', key: tr.dataset.model }, 'roi'); };
+}
+
+function renderUsage() {
+  const u = D.usageTrend;
+  const names = Object.keys(u.series);
+  const series = names.map((n, i) => ({ name: short(n), values: u.series[n], color: SERIES[i] }));
+  document.getElementById('usage-legend').innerHTML = series.map(s => `<span><i class="line" style="background:${s.color}"></i>${esc(s.name)}</span>`).join('');
+  lineChart(document.getElementById('usage-chart'), u.labels, series, fmtInt, { h: 280 });
+}
+
+function renderAgents() {
+  const plat = Object.entries(D.agents.byPlatform).map(([k, v]) => ({ label: short(k), values: v }));
+  stackedHBar(document.getElementById('agent-platform'), plat, ['High', 'Medium', 'Low'], TIER);
+  const officeName = Object.fromEntries(D.offices.map(o => [o.id, o]));
+  const off = Object.entries(D.agents.byOffice).map(([k, v]) => ({ label: officeName[k] ? officeName[k].city : k, values: v }));
+  stackedHBar(document.getElementById('agent-office'), off, ['High', 'Medium', 'Low'], TIER, { labelW: 150 });
+
+  const sel = document.getElementById('ag-office');
+  sel.innerHTML = '<option value="">All offices</option>' + D.offices.map(o => `<option value="${o.id}">${esc(o.city)}</option>`).join('');
+  ['ag-search', 'ag-tier', 'ag-office', 'ag-owner'].forEach(id => document.getElementById(id).oninput = renderAgentTable);
+  renderAgentTable();
+}
+
+function renderAgentTable() {
+  const q = document.getElementById('ag-search').value.toLowerCase();
+  const tier = document.getElementById('ag-tier').value;
+  const off = document.getElementById('ag-office').value;
+  const own = document.getElementById('ag-owner').value;
+  const order = { High: 0, Medium: 1, Low: 2 };
+  const rows = D.agents.list
+    .filter(a => a.status !== 'Retired')
+    .filter(a => !tier || a.tier === tier)
+    .filter(a => !off || a.office === off)
+    .filter(a => own !== 'none' || !a.owner)
+    .filter(a => !q || [a.id, a.name, a.owner, a.bu, a.platform].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => order[a.tier] - order[b.tier] || b.score - a.score || b.runs - a.runs);
+  document.getElementById('ag-table').innerHTML = `
+    <tr><th>ID</th><th>Agent</th><th>Platform</th><th>Office</th><th>Owner</th><th>Data</th><th>Permissions</th><th>Status</th><th class="num">Runs/mo</th><th>Risk</th></tr>` +
+    rows.slice(0, 150).map(a => `<tr class="clickable" data-agent="${a.id}">
+      <td>${a.id}</td><td>${esc(a.name)}<br><span style="color:var(--text-muted);font-size:12px">${esc(a.bu)}</span></td>
+      <td>${esc(short(a.platform))}</td><td>${a.office}</td>
+      <td>${a.owner ? esc(a.owner) : '<span class="pill bad">none</span>'}</td>
+      <td>${esc(a.sensitivity)}</td><td>${esc(a.scope)}${a.registered ? '' : '<br><span class="pill warn">unregistered</span>'}</td>
+      <td>${esc(a.status)}</td><td class="num">${fmtInt(a.runs)}</td>
+      <td title="${esc(a.reasons)}"><span class="tier"><span class="dot" style="background:${TIER[a.tier]}"></span>${a.tier} · ${a.score}</span></td></tr>`).join('');
+  document.getElementById('ag-count').textContent = `${rows.length} active agents match${rows.length > 150 ? ' (showing first 150)' : ''}. Click any agent for a simple chart that explains its risk.`;
+  document.getElementById('ag-table').onclick = e => { const tr = e.target.closest('tr[data-agent]'); if (tr) applyView({ type: 'agent', key: tr.dataset.agent }, 'agents'); };
+}
+
+function renderTraining() {
+  const t = D.training, target = D.kpis.trainingTargetPct;
+  document.getElementById('target-lbl').textContent = fmtPct(target);
+  const offices = [...t.byOffice].sort((a, b) => a.completionPct - b.completionPct);
+  hBars(document.getElementById('train-office'), offices.map(o => ({
+    label: `${o.city}`, value: o.completionPct,
+    tip: `<b>${esc(o.name)}</b><br>${esc(o.city)}, ${esc(o.country)}<br>${fmtInt(o.completed)} of ${fmtInt(o.headcount)} trained (${fmtPct(o.completionPct)})<br>${fmtInt(o.notCompleted)} still to train<br>Policy attested ${fmtPct(o.attestedPct)} · avg quiz ${o.avgScore}`
+  })), SERIES[0], fmtPct, { max: 1, target, labelW: 150 });
+
+  const roles = [...t.byRole].sort((a, b) => a.completionPct - b.completionPct);
+  hBars(document.getElementById('train-role'), roles.map(r => ({
+    label: r.key, value: r.completionPct,
+    tip: `<b>${esc(r.key)}</b><br>${fmtInt(r.completed)} of ${fmtInt(r.headcount)} trained<br>${fmtInt(r.notCompleted)} still to train`
+  })), SERIES[0], fmtPct, { max: 1, target, labelW: 170 });
+
+  const regions = Object.keys(t.trend.series);
+  const series = regions.map((r, i) => ({ name: r, values: t.trend.series[r], color: SERIES[i] }));
+  document.getElementById('trend-legend').innerHTML = series.map(s => `<span><i class="line" style="background:${s.color}"></i>${esc(s.name)}</span>`).join('');
+  lineChart(document.getElementById('train-trend'), t.trend.labels, series, fmtPct, { max: 1, target, directLabels: true });
+
+  document.getElementById('train-table').innerHTML = `
+    <tr><th>Office</th><th>Location</th><th class="num">Headcount</th><th class="num">Trained</th><th class="num">Attested</th><th class="num">Makers cert.</th><th class="num">Avg quiz</th></tr>` +
+    t.byOffice.map(o => `<tr><td>${esc(o.name)}</td><td>${esc(o.city)}, ${esc(o.country)}</td><td class="num">${fmtInt(o.headcount)}</td>
+      <td class="num">${fmtPct(o.completionPct)}</td><td class="num">${fmtPct(o.attestedPct)}</td><td class="num">${fmtPct(o.makersCertifiedPct)}</td><td class="num">${o.avgScore}</td></tr>`).join('') +
+    `<tr><td><b>All offices</b></td><td></td><td class="num"><b>${fmtInt(t.headcount)}</b></td><td class="num"><b>${fmtPct(t.completionPct)}</b></td><td class="num"><b>${fmtPct(t.attestedPct)}</b></td><td class="num"><b>${fmtPct(t.makersCertifiedPct)}</b></td><td></td></tr>`;
+}
+
+function renderShadow() {
+  const s = D.shadow;
+  const labels = s.trend.map(r => r.month), users = s.trend.map(r => r.users);
+  const peakIdx = users.indexOf(Math.max(...users));
+  document.getElementById('shadow-hint').textContent = `Peaked ${monthLabel(s.peakMonth, true)} at ${fmtInt(s.peakUsers)}; now ${fmtInt(s.latestUsers)} after monitoring and blocking controls started.`;
+  vBars(document.getElementById('shadow-trend'), labels, users, SERIES[0], fmtInt, {
+    labelIdx: [peakIdx, users.length - 1],
+    marker: { index: 5, text: 'Upload blocking on' },
+    tip: i => `<b>${monthLabel(labels[i], true)}</b><br>${fmtInt(users[i])} users<br>${fmtInt(s.trend[i].uploads)} sensitive uploads<br>${fmtInt(s.trend[i].blocked)} blocked`
+  });
+  hBars(document.getElementById('shadow-cat'), s.byCategory.map(c => ({ label: c.key, value: c.value })), SERIES[0], fmtInt, { labelW: 190 });
+}
+
+function renderMaturity() {
+  const ramp = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
+  const cell = v => {
+    const i = Math.max(0, Math.min(ramp.length - 1, Math.round((v - 1) / 4 * (ramp.length - 1))));
+    return `<td class="h" style="background:${ramp[i]};color:${i >= 3 ? '#fff' : '#191919'}">${v.toFixed(1)}</td>`;
+  };
+  const rows = [...D.maturity].sort((a, b) => a.type.localeCompare(b.type) * -1 || b.overall - a.overall);
+  document.getElementById('mat-table').innerHTML = `
+    <tr><th>Entity</th><th>Type</th><th>Tech stack</th><th style="text-align:center">Govern</th><th style="text-align:center">Map</th><th style="text-align:center">Measure</th><th style="text-align:center">Manage</th><th style="text-align:center">Overall</th><th>Level</th><th>Notes</th></tr>` +
+    rows.map(m => `<tr><td><b>${esc(m.entity)}</b></td><td>${esc(m.type)}${m.acquiredYear ? ' (' + esc(m.acquiredYear) + ')' : ''}</td><td>${esc(m.techStack)}</td>
+      ${cell(m.govern)}${cell(m.map)}${cell(m.measure)}${cell(m.manage)}${cell(m.overall)}<td>${m.level}</td><td style="color:var(--text-secondary)">${esc(m.notes)}</td></tr>`).join('');
+}
+
+async function load() {
+  try {
+    const res = await fetch('/api/dashboard');
+    D = await res.json();
+    if (D.error) throw new Error(D.error);
+    document.getElementById('meta').innerHTML = `Data: <b>${esc(D.meta.source)}</b><br>Loaded ${esc(D.meta.loadedAt)}`;
+    document.getElementById('src').textContent = D.meta.source;
+    renderKpis(); renderMap(); renderRoi(); renderUsage(); renderAgents(); renderApprovals(); renderTraining(); renderShadow(); renderMaturity(); renderFocus();
+  } catch (e) {
+    document.getElementById('meta').textContent = 'Could not load data: ' + e.message;
+  }
+}
+
+
+// ---------- simple (focus) view: one model or one agent as easy charts ----------
+let VIEW = null; // {type:'model'|'agent', key, section}
+
+/** Bars that can be negative, one colour per row, optional threshold line. rows: [{label, value, color, tip}] */
+function simpleBars(host, rows, fmt, opts = {}) {
+  const W = Math.max(360, host.clientWidth || 600), labelW = opts.labelW || 170, rowH = 32, top = opts.target != null ? 20 : 6;
+  const vals = rows.map(r => r.value);
+  const min = Math.min(0, ...vals), max = Math.max(0, ...vals, opts.max || 0, opts.target || 0);
+  const gutter = min < 0 ? 64 : 0, plotW = W - labelW - 74 - gutter;
+  const x = v => labelW + gutter + (v - min) / (max - min || 1) * plotW;
+  const H = rows.length * rowH + top + 4;
+  const s = svg(W, H);
+  if (min < 0) el('line', { x1: x(0), x2: x(0), y1: top - 4, y2: H - 4, stroke: '#c8cdd5' }, s);
+  rows.forEach((r, i) => {
+    const y = top + i * rowH + 4, w = Math.abs(x(r.value) - x(0));
+    el('text', { x: labelW - 10, y: y + 10, 'text-anchor': 'end', class: 'lbl', 'dominant-baseline': 'middle' }, s, r.label);
+    if (r.value >= 0) el('path', { d: hbarPath(x(0), y, w, 20), fill: r.color }, s);
+    else el('path', { d: hbarPath(x(0), y, w, 20), fill: r.color, transform: `translate(${2 * x(0)},0) scale(-1,1)` }, s);
+    el('text', { x: r.value >= 0 ? x(r.value) + 6 : x(r.value) - 6, y: y + 10, 'text-anchor': r.value >= 0 ? 'start' : 'end', class: 'val', 'dominant-baseline': 'middle', 'font-weight': 600 }, s, fmt(r.value));
+    const hit = el('rect', { x: 0, y: y - 5, width: W, height: rowH, fill: 'transparent' }, s);
+    hover(hit, r.tip || `${esc(r.label)}: ${fmt(r.value)}`);
+  });
+  if (opts.target != null) {
+    const tx = x(opts.target);
+    el('line', { x1: tx, x2: tx, y1: top - 2, y2: H - 4, stroke: '#191919', 'stroke-width': 2, 'stroke-dasharray': '4 3' }, s);
+    el('text', { x: tx, y: 11, 'text-anchor': 'middle', class: 'val' }, s, opts.targetLabel || fmt(opts.target));
+  }
+  host.innerHTML = ''; host.appendChild(s);
+}
+
+function applyView(view, sectionId) {
+  if (!view || !D) return;
+  if (view.type === 'reset') { restoreView(); return; }
+  restoreView(true);
+  const section = document.getElementById(sectionId || { agent: 'agents', model: 'roi', request: 'approvals' }[view.type]);
+  VIEW = { ...view, section: section.id };
+  [...section.children].forEach((c, i) => { if (i > 0) c.setAttribute('data-hidden-by-focus', ''); }); // keep the section title
+  const panel = document.createElement('div');
+  panel.className = 'focus-panel'; panel.id = 'focus-panel';
+  section.appendChild(panel);
+  renderFocus();
+  document.getElementById('back-chip').style.display = '';
+  section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function restoreView(silent) {
+  if (!VIEW) return;
+  const section = document.getElementById(VIEW.section);
+  const panel = document.getElementById('focus-panel');
+  if (panel) panel.remove();
+  section.querySelectorAll('[data-hidden-by-focus]').forEach(c => c.removeAttribute('data-hidden-by-focus'));
+  VIEW = null;
+  document.getElementById('back-chip').style.display = 'none';
+  // redraw the full-view charts at their real width
+  renderRoi(); renderUsage(); renderAgents(); renderTraining(); renderShadow(); renderMap(); renderApprovals();
+  if (!silent) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderFocus() {
+  const panel = document.getElementById('focus-panel');
+  if (!panel || !VIEW) return;
+  if (VIEW.type === 'model') renderModelFocus(panel, VIEW.key);
+  else if (VIEW.type === 'request') renderRequestFocus(panel, VIEW.key);
+  else renderAgentFocus(panel, VIEW.key);
+  panel.querySelector('.back-btn').onclick = () => restoreView();
+}
+
+function focusHead(eyebrow, title, sub) {
+  return `<div class="focus-head"><div><div class="eyebrow">${eyebrow}</div><h3>${esc(title)}</h3><div class="sub">${sub}</div></div>
+    <button class="back-btn" type="button">← Back to full view<small>Esc</small></button></div>`;
+}
+const tile = (k, big, small, color) => `<div class="ftile"><div class="k">${k}</div><div class="big"${color ? ` style="color:${color}"` : ''}>${big}</div><div class="small">${small}</div></div>`;
+
+function renderModelFocus(panel, name) {
+  const r = D.roi.find(x => x.model === name);
+  if (!r) { panel.innerHTML = focusHead('Simple view', name, 'Not found in the data') ; return; }
+  const tiers = D.agents.byPlatform[name] || { High: 0, Medium: 0, Low: 0 };
+  const nAgents = tiers.High + tiers.Medium + tiers.Low;
+  const perDollar = r.sanctioned && r.annualCost > 0 ? r.annualValue / r.annualCost : null;
+  const netAfterRisk = r.sanctioned ? r.annualValue - r.annualCost - r.annualRiskCost : -r.annualRiskCost;
+  const bad = 'var(--critical)', good = '#006c10';
+
+  const tiles = r.sanctioned ? [
+    tile('For every $1 spent', '$' + perDollar.toFixed(2), `comes back as time saved (ROI ${fmtPct(r.roiPct)})`),
+    tile('After counting risk', fmtMoney(netAfterRisk) + '/yr', netAfterRisk >= 0 ? 'still makes money' : 'loses money today', netAfterRisk >= 0 ? good : bad),
+    tile('Pays for itself in', r.paybackMonths != null ? r.paybackMonths.toFixed(1) + ' months' : '–', 'first-year cost ÷ monthly value'),
+    tile('Paid seats in use', fmtPct(r.adoptionPct), `${fmtInt(r.activeUsers)} of ${fmtInt(r.licensed)} use it monthly`)
+  ] : [
+    tile('Yearly risk exposure', fmtMoney(r.annualRiskCost), 'expected cost of leaks / misuse', bad),
+    tile('People using it', fmtInt(r.activeUsers), 'unique users last month'),
+    tile('Value created', 'Unknown', 'not approved, so not measured'),
+    tile('Agents built on it', fmtInt(nAgents), `${tiers.High} high risk`, tiers.High ? bad : null)
+  ];
+
+  // plain-language takeaways
+  const pts = [];
+  if (r.sanctioned) {
+    pts.push(`Each $1 NorthStar spends on ${esc(short(r.model))} brings back about <b>$${perDollar.toFixed(2)}</b> in time saved.`);
+    if (r.riskAdjustedRoiPct < 0) pts.push(`Once expected risk costs are counted it <b>loses about ${fmtMoney(-netAfterRisk)} a year</b>. Fix owners, permissions and the inventory before scaling it.`);
+    else if (r.riskAdjustedRoiPct < r.roiPct * 0.5) pts.push(`Risk eats more than half of the return (${fmtPct(r.roiPct)} → ${fmtPct(r.riskAdjustedRoiPct)}). Tighter controls would lift it.`);
+    else pts.push(`The return holds up after risk costs (${fmtPct(r.riskAdjustedRoiPct)}), so this is a good candidate to scale.`);
+  } else {
+    pts.push('NorthStar has not approved these tools, so their value is not measured. People use them because they help.');
+    pts.push('Plan: offer an approved alternative (Copilot / Claude), block sensitive uploads, and train staff on the policy.');
+  }
+  if (r.idleLicenseSpend > 0) pts.push(`${fmtInt(r.idleLicenses)} paid seats go unused each month, which costs <b>${fmtMoney(r.idleLicenseSpend)}/yr</b>. Reassign or cut them.`);
+  if (tiers.High) pts.push(`${tiers.High} high-risk agent${tiers.High > 1 ? 's run' : ' runs'} on this platform. Ask the chatbot "risk" or open the agent register.`);
+
+  panel.innerHTML = focusHead('Simple view · AI model', r.model, `${esc(r.vendor)} · ${esc(r.deployment)} · <span class="pill ${r.sanctioned ? 'ok' : 'bad'}">${esc(r.status)}</span>`) +
+    `<div class="ftiles">${tiles.join('')}</div>
+     <div class="grid g2">
+       <div class="card"><h3>Money per year</h3><div class="hint">What it creates, what it costs, and what could go wrong</div><div id="f-money"></div></div>
+       <div class="card"><h3>${r.licensed ? 'Are people using the seats we pay for?' : 'What kind of tools are people using?'}</h3><div class="hint">${r.licensed ? 'Licensed seats split by monthly use' : 'Unique users last month, by tool type'}</div><div id="f-seats"></div></div>
+       <div class="card"><h3>People using it each month</h3><div class="hint">Monthly active users, Jan–Nov 2026</div><div id="f-trend"></div></div>
+       <div class="card"><h3>Agents built on it, by risk</h3><div class="hint">${nAgents} active agents</div><div id="f-agents"></div></div>
+     </div>
+     <div class="plain"><b class="t">What this means</b><ul>${pts.map(p => `<li>${p}</li>`).join('')}</ul></div>`;
+
+  const money = r.sanctioned ? [
+    { label: 'Value created', value: r.annualValue, color: SERIES[0] },
+    { label: 'Cost to run', value: -r.annualCost, color: SERIES[1], tip: `Licenses, platform and implementation (spread over the amortization period): ${fmtMoney(r.annualCost)}` },
+    { label: 'Expected risk cost', value: -r.annualRiskCost, color: '#dc3c3d', tip: `Expected yearly cost of data leaks, misuse or outages: ${fmtMoney(r.annualRiskCost)}` },
+    { label: 'Left over after risk', value: netAfterRisk, color: netAfterRisk >= 0 ? '#0e3d7e' : '#dc3c3d' }
+  ] : [{ label: 'Expected risk cost', value: -r.annualRiskCost, color: '#dc3c3d', tip: 'Expected yearly cost of data leaks or misuse. Value created is not measured for unapproved tools.' }];
+  simpleBars(document.getElementById('f-money'), money, fmtMoney, { labelW: 150 });
+
+  const seatsHost = document.getElementById('f-seats');
+  if (r.licensed) {
+    const used = Math.min(r.activeUsers, r.licensed), idle = r.licensed - used, pu = used / r.licensed * 100;
+    seatsHost.innerHTML = `<div class="seatbar"><div style="width:${pu}%;background:${SERIES[0]}">${pu > 18 ? fmtPct(used / r.licensed) + ' used' : ''}</div>
+      <div style="width:${100 - pu}%;background:#9aa3af">${100 - pu > 18 ? fmtPct(idle / r.licensed) + ' unused' : ''}</div></div>
+      <div class="legend"><span><i style="background:${SERIES[0]}"></i>Using it: ${fmtInt(used)}</span><span><i style="background:#9aa3af"></i>Paid but unused: ${fmtInt(idle)}${r.idleLicenseSpend > 0 ? ' (' + fmtMoney(r.idleLicenseSpend) + '/yr)' : ''}</span></div>`;
+  } else {
+    simpleBars(seatsHost, D.shadow.byCategory.map(c => ({ label: c.key, value: c.value, color: SERIES[0] })), fmtInt, { labelW: 180 });
+  }
+
+  const u = D.usageTrend.series[name];
+  if (u) lineChart(document.getElementById('f-trend'), D.usageTrend.labels, [{ name: short(name), values: u, color: SERIES[0] }], fmtInt, { h: 220 });
+  simpleBars(document.getElementById('f-agents'), ['High', 'Medium', 'Low'].map(t => ({ label: t + ' risk', value: tiers[t], color: TIER[t] })), fmtInt, { labelW: 110 });
+}
+
+const PLAIN = {
+  'Public': 'only public information', 'Internal': 'internal-only information', 'Confidential': 'confidential business data',
+  'Restricted-OT': 'operational / critical-infrastructure data', 'User': "only the user's own files", 'Site': 'one team site',
+  'Tenant-wide': 'everything across the company', 'Write': 'records it can create or change', 'OT-connected': 'field / OT systems directly'
+};
+
+/** "Each red block adds one risk point" breakdown + Low/Medium/High meter. Shared by agents and agent requests. */
+function riskBlocks(factors, score) {
+  const maxScore = factors.reduce((t, f) => t + f.max, 0), hi = 6, med = 3; // thresholds from the Assumptions sheet
+  const why = f => {
+    if (f.factor === 'Data sensitivity') return 'Sees ' + (PLAIN[f.detail] || f.detail);
+    if (f.factor === 'Permission scope') return 'Can reach ' + (PLAIN[f.detail] || f.detail);
+    if (f.factor === 'Ownership') return f.points ? 'Nobody is accountable for it' : 'Has an accountable owner';
+    if (f.factor === 'Registered in inventory') return f.points ? 'Missing from the official AI inventory' : 'Listed in the AI inventory';
+    return f.points ? 'Built on a tool IT has not approved' : 'Built on an approved platform';
+  };
+  const pin = Math.min(100, score / maxScore * 100);
+  return factors.map(f => `<div class="factor"><div><div class="name">${esc(f.factor)}</div><div class="det">${esc(f.detail || '-')}</div></div>
+      <div class="blocks">${Array.from({ length: f.max }, (_, i) => `<i class="${i < f.points ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="${f.points ? 'why' : 'ok'}">${f.points ? '+' + f.points + ' · ' : '✓ '}${esc(why(f))}</div></div>`).join('') +
+    `<div class="meter-wrap"><div class="meter">
+       <div style="width:${med / maxScore * 100}%;background:#0aac23"></div><div style="width:${(hi - med) / maxScore * 100}%;background:#fbb315"></div><div style="flex:1;background:#dc3c3d"></div></div>
+       <div class="meter-pin" style="left:${pin}%">${score}</div></div>
+     <div class="meter-scale"><span style="left:0">0 · Low</span><span style="left:${med / maxScore * 100}%">${med}+ Medium</span><span style="left:${hi / maxScore * 100}%">${hi}+ High</span><span style="right:0">${maxScore} max</span></div>`;
+}
+
+function renderAgentFocus(panel, id) {
+  const a = D.agents.list.find(x => x.id === id);
+  if (!a) { panel.innerHTML = focusHead('Simple view', id, 'Agent not found'); return; }
+  const office = D.offices.find(o => o.id === a.office);
+  const active = D.agents.list.filter(x => x.status !== 'Retired');
+  const avg = list => list.length ? list.reduce((t, x) => t + x.score, 0) / list.length : 0;
+  const maxScore = a.factors.reduce((t, f) => t + f.max, 0);
+  const hi = 6, med = 3; // must match HighRiskThreshold / MediumRiskThreshold in the Assumptions sheet
+
+  const actions = [];
+  a.factors.forEach(f => {
+    if (!f.points) return;
+    if (f.factor === 'Ownership') actions.push('Assign a named owner within 30 days, or retire the agent.');
+    if (f.factor === 'Registered in inventory') actions.push('Register it in the AI agent inventory.');
+    if (f.factor === 'Platform') actions.push('Rebuild it on an approved platform (Copilot Studio or Azure AI) or switch it off.');
+    if (f.factor === 'Permission scope' && f.points >= 2) actions.push('Cut its permissions down to only what it needs (least privilege).');
+    if (f.factor === 'Data sensitivity' && f.points >= 3) actions.push('Require an OT security review before it keeps running.');
+  });
+  if (!actions.length) actions.push('No action needed. Re-check at the next quarterly owner attestation.');
+
+  panel.innerHTML = focusHead('Simple view · AI agent', `${a.id} ${a.name}`, `${esc(a.bu)} · ${esc(office ? office.city : a.office)} · ${esc(short(a.platform))}`) +
+    `<div class="ftiles">
+       ${tile('Risk level', `<span class="tier" style="font-size:22px"><span class="dot" style="width:14px;height:14px;background:${TIER[a.tier]}"></span>${a.tier}</span>`, `score ${a.score} of ${maxScore}`)}
+       ${tile('Owner', a.owner ? esc(a.owner) : 'None', a.owner ? 'accountable person' : 'nobody accountable', a.owner ? null : 'var(--critical)')}
+       ${tile('How often it runs', fmtInt(a.runs), 'times per month')}
+       ${tile('Time it saves', fmtInt(a.hoursSaved) + ' hrs', 'per month (estimated)')}
+     </div>
+     <div class="grid g2">
+       <div class="card"><h3>Why it scored ${a.score}</h3><div class="hint">Each red block adds one risk point</div>
+         ${riskBlocks(a.factors, a.score)}
+       </div>
+       <div class="card"><h3>How it compares</h3><div class="hint">Average risk score of similar active agents. Dashed line = High risk.</div><div id="f-compare"></div>
+         <h3 style="margin-top:16px">Details</h3>
+         <dl class="facts"><dt>Platform</dt><dd>${esc(a.platform)}</dd><dt>Office</dt><dd>${esc(office ? office.name + ', ' + office.city : a.office)}</dd>
+           <dt>Data it sees</dt><dd>${esc(a.sensitivity)}</dd><dt>Permissions</dt><dd>${esc(a.scope)}</dd>
+           <dt>In inventory</dt><dd>${a.registered ? 'Yes' : 'No'}</dd><dt>Status</dt><dd>${esc(a.status)}</dd><dt>Last activity</dt><dd>${esc(a.lastActivity)}</dd></dl>
+       </div>
+     </div>
+     <div class="plain"><b class="t">What to do next</b><ul>${actions.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+
+  simpleBars(document.getElementById('f-compare'), [
+    { label: 'This agent', value: a.score, color: TIER[a.tier] },
+    { label: 'Same platform (avg)', value: +avg(active.filter(x => x.platform === a.platform)).toFixed(1), color: '#9aa3af' },
+    { label: 'Same office (avg)', value: +avg(active.filter(x => x.office === a.office)).toFixed(1), color: '#9aa3af' },
+    { label: 'All agents (avg)', value: +avg(active).toFixed(1), color: '#9aa3af' }
+  ], v => (Math.round(v * 10) / 10).toString(), { max: maxScore, target: hi, targetLabel: 'High risk ≥ ' + hi, labelW: 150 });
+}
+
+document.getElementById('map-gear').onclick = () => toggleMapSettings();
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const ms = document.getElementById('map-settings');
+  if (!ms.hidden) { toggleMapSettings(false); return; } // Esc closes the colour panel first
+  if (VIEW) restoreView();
+});
+
+
+// ---------- world risk map (dot map drawn from simplified continent outlines - no external files) ----------
+const WORLD = [
+  ['na', [[-168,66],[-162,70],[-156,71.5],[-140,70],[-128,70],[-115,68.5],[-95,69],[-85,70],[-80,73],[-70,70],[-62,60],[-56,52],[-60,47],[-66,44.5],[-70,43],[-70,41.5],[-74,40.5],[-76,37],[-75.5,35],[-81,31],[-80,26],[-81.5,25],[-82.5,28],[-84,30],[-89,30],[-94,29.5],[-97,27.5],[-97.5,22],[-95,18.5],[-91,18.5],[-90,21],[-87,21.5],[-88,16],[-84,15],[-83.5,11],[-80,8.5],[-77.5,8],[-78,9.5],[-83,10],[-86,12],[-88,13.5],[-92,14.5],[-96,15.7],[-101,17.5],[-105.5,20.5],[-106,23],[-109.5,23],[-112,27],[-114.5,30.5],[-113,31.5],[-117,32.5],[-120.5,34.5],[-122.5,37.5],[-124,40.5],[-124,46],[-123,48.5],[-127,50.5],[-130,54],[-134,57.5],[-140,59.7],[-146,60.5],[-152,59],[-157,57],[-163,55],[-158,58.5],[-162,60],[-165,62.5],[-164,64.5]]],
+  ['na', [[-90,74],[-80,73.5],[-68,70.5],[-62,66.5],[-66,62],[-75,64],[-80,64],[-86,66],[-86,70]]],
+  ['na', [[-120,72],[-105,73],[-95,74],[-85,76],[-80,80],[-65,82.5],[-90,82],[-110,78],[-120,76],[-125,73]]],
+  ['na', [[-59.3,47.6],[-55.8,51.6],[-53,49.5],[-52.7,47.5],[-55.5,46.9]]],
+  ['gl', [[-73,78],[-60,82],[-30,83.5],[-20,81],[-18,76],[-22,70],[-32,68],[-40,65],[-43,60],[-48,61],[-52,65],[-54,69],[-58,75],[-68,76.5]]],
+  ['car', [[-85,21.8],[-81,23.1],[-77,21.8],[-74.2,20.2],[-77.5,19.8],[-80.5,21.8]]],
+  ['car', [[-74.4,18.6],[-72.8,19.9],[-69.9,19.6],[-68.4,18.6],[-71.2,17.6]]],
+  ['sa', [[-80,9],[-75,11],[-71,12.5],[-63,10.5],[-60,8.5],[-52,5],[-50,0],[-44,-2.5],[-35,-5],[-35,-9],[-39,-14],[-39,-18],[-41,-22],[-45,-23.5],[-48.5,-26],[-53,-33],[-58,-38],[-62,-39],[-65,-42],[-65.5,-47],[-69,-51],[-68.5,-55],[-72,-54],[-75,-50],[-75,-45],[-73.5,-37],[-71.5,-30],[-70.5,-18],[-76,-14],[-80.5,-6],[-81,-3],[-80,1],[-78.5,2],[-77.5,7]]],
+  ['eu', [[-5.7,50],[-3,50.6],[1.4,51.2],[1.7,52.7],[0.3,53.5],[-1.5,55],[-2,56],[-3,58.6],[-5,58.6],[-6.2,56.8],[-5.5,55.3],[-3.2,54.9],[-3,53.3],[-4.6,52.8],[-5.2,51.8],[-3.2,51.4]]],
+  ['eu', [[-6,52.2],[-6.2,53.9],[-5.6,54.6],[-7.3,55.3],[-10,54.2],[-10.3,51.8],[-8,51.6]]],
+  ['eu', [[-22,63.9],[-14,64.3],[-13.5,65.5],[-16,66.5],[-22,66.4],[-24.5,65.5]]],
+  ['eurasia', [[-9.5,43],[-1.5,43.5],[-1.5,46.5],[-4.5,48.5],[1.5,50.5],[4,51.5],[8,53.5],[8.5,57],[10.5,57.5],[12,56],[10.5,54.5],[14,54],[19,54.5],[21,56.5],[24,57.5],[24,59.5],[30,60],[23,60.5],[21.5,63],[25,65.5],[21.5,65.8],[17.5,62.5],[19,60],[16.5,57],[14,55.5],[12.5,56.5],[10.5,59],[8,58],[5,59],[5,62],[10,64],[14,67.5],[19,70],[25,71],[30,70.5],[33,69.5],[41,67],[40,64.5],[44,66],[53,68],[60,69],[68,70.5],[73,72.5],[80,73.5],[87,75],[97,76],[105,77.5],[113,73.5],[125,73.5],[140,72.5],[150,71.5],[160,70],[170,70],[180,68.5],[180,65],[178,62.5],[173,61],[165,60],[163,57],[162,54],[158,52],[156,57],[160,61.5],[155,59],[146,59.4],[141,58.5],[135,54.5],[140,53],[141,48],[138,44],[133,42.7],[129.5,41],[129,35.5],[126.5,34.5],[126,37.5],[125,39.5],[121.5,39],[122,40.5],[118,39],[119,37],[122.5,37],[120.5,34.5],[122,31],[121.5,28.5],[119.5,25.5],[116.5,22.8],[113,22],[110,21],[108.5,21.5],[106.5,20],[106,18],[108.5,15],[109,12],[107,10.5],[105,8.6],[104.8,10.2],[103,10.5],[100.5,13.5],[100,12],[99,10],[100.5,7],[103,5],[104,1.5],[103.5,1.3],[101,3],[98.5,8],[98.3,10],[98.5,13],[97.5,16.5],[94.5,16],[94,19],[92,21],[90,22],[88,22],[86.8,21],[85,19.5],[82.5,17],[80.2,15.5],[80,10],[77.5,8],[76.5,9.5],[74.5,14],[73,18],[72.8,21],[70,21],[68.5,23.5],[66.5,25.4],[61.5,25.2],[57.5,25.7],[56.4,27],[54,26.8],[51.5,27.9],[50,30],[48,30],[48.5,28],[50,26.2],[51.5,24],[54,24],[56.4,26.3],[56.3,24],[57.7,23.6],[59.8,22.5],[58.5,20.5],[57.8,19],[55,17],[52,15.5],[48.5,14],[45,12.8],[43.2,13],[42.7,16],[41,19.5],[39,21.5],[38,24],[35,28],[34.5,29.5],[34.2,31.3],[35,33],[35.9,35.5],[36,36.7],[32.5,36.1],[29,36.6],[27,37.8],[26.3,39.5],[26.2,40.6],[29,41.2],[31.2,41.1],[36,41.6],[41.5,41.5],[39.5,44],[38,45],[39.5,47],[35,45.4],[33.5,44.5],[32.5,45.4],[31,46.6],[30,45.5],[28.7,44.2],[28,43],[28,41.7],[26.5,40.8],[24,40.6],[23.5,39.5],[22.6,40.2],[22.8,37.5],[21.5,36.8],[21,38.4],[19.5,40],[19.5,41.8],[15.5,44],[13.6,45.6],[12.3,45.3],[12.5,44.2],[14,42.7],[16,41.4],[18.5,40.2],[16.5,39],[15.7,38],[16,40],[15.3,40],[12.5,41.6],[10.5,43],[8.8,44.4],[7,43.6],[4,43.5],[3.2,42],[0.5,40.6],[-0.3,39.5],[0.2,38.7],[-0.7,37.6],[-2.2,36.7],[-5.5,36],[-6.3,36.8],[-7.4,37.2],[-9,37],[-8.9,38.5],[-9.4,39.5],[-8.8,41]]],
+  ['af', [[-17,21],[-16,24],[-13,27.5],[-9.8,30],[-9.5,32.5],[-6.5,35.5],[-2,35.2],[3,36.8],[10,37.2],[11,35],[10,34],[11.5,33],[15,32.3],[19.5,30.5],[20,32],[22.5,32.8],[25,31.7],[29,30.9],[32.5,30],[32.5,29.5],[34,26.5],[35.5,24],[37,21],[38.5,18],[39.5,15.5],[42,13],[43.3,11.5],[44.5,10.4],[51,11.8],[51,10.4],[49,6],[46,2],[43,-1],[40,-3.5],[39,-7],[40,-10.5],[40.5,-15],[37,-18],[35,-21.5],[35.5,-24],[32.5,-26],[32.5,-29],[30,-31.5],[27,-33.6],[22,-34],[18.5,-34.3],[18,-31.5],[15,-26.5],[14.5,-22.5],[11.8,-17],[13.5,-12],[12,-6],[9,-1],[9.5,3.8],[8.5,4.5],[6,4.3],[3,6.4],[0,5.6],[-4,5.2],[-7.5,4.4],[-11,6.8],[-13.3,8.8],[-15,11],[-16.7,12.5],[-17.5,14.7],[-16.5,16.5],[-16,19]]],
+  ['af', [[49.3,-12],[50.5,-15.5],[49,-20],[47,-25],[45,-25.5],[43.5,-22],[44.5,-16.2],[47,-15]]],
+  ['apac', [[130,31],[131.5,31.5],[132,34],[135,33.5],[136.8,34.5],[139.8,35],[140.8,36],[141,38.3],[142,39.5],[141.3,41.4],[140,40.6],[139.8,38.5],[137,36.8],[136,35.7],[133,35.6],[131,34.4],[129.5,33.2]]],
+  ['apac', [[140,41.5],[141.5,42.5],[143.5,42],[145.5,43.3],[142,45.4],[141.3,43.5]]],
+  ['apac', [[95.3,5.6],[98,4],[100.5,1.5],[104,-1.5],[106,-3],[105.8,-5.8],[104.5,-5.8],[102,-4],[100.3,-1],[98.7,1.7]]],
+  ['apac', [[105.2,-6.8],[108,-6.3],[111,-6.5],[114.5,-7.7],[114.4,-8.7],[110.5,-8.2],[106.5,-7.4]]],
+  ['apac', [[109,1.5],[110,-1],[110.2,-3],[114.5,-4],[116.5,-3.2],[118,1],[119,5],[117,7],[115.5,5],[113,3.2],[111,1.6],[109.6,2]]],
+  ['apac', [[119.5,-5.5],[120.5,-2],[119,0],[120,1],[124.5,1.5],[122,-1],[123,-4.5],[122,-5],[121,-3],[120.5,-5.6]]],
+  ['apac', [[131,-1],[135,-3.5],[138,-1.7],[141,-2.6],[145.5,-5],[147.5,-6.2],[150,-10.5],[147,-10.2],[144,-7.7],[141,-9.1],[138,-8.3],[137.5,-5],[133,-4]]],
+  ['apac', [[120,18.5],[122.2,18.5],[122.2,16],[124,13.8],[121.6,13.8],[120.6,14.5],[119.8,16.3]]],
+  ['apac', [[122,7],[125.5,9.8],[126.5,7],[125.5,5.8],[124,6.5]]],
+  ['apac', [[120.1,23],[121,25.2],[122,25],[120.7,22]]],
+  ['apac', [[79.8,6],[80,9.8],[81.9,7.3],[81.2,6.1]]],
+  ['apac', [[172.7,-34.4],[174.3,-35.6],[178.5,-37.7],[176.5,-40.4],[174.8,-41.3],[173.8,-39.5],[174.6,-37]]],
+  ['apac', [[172.5,-40.5],[174.3,-41.7],[171.2,-44.5],[169,-46.6],[166.5,-46],[168.3,-44]]],
+  ['au', [[113.5,-22],[114,-26.5],[115,-34],[118,-35],[123,-33.8],[126,-32.2],[131,-31.5],[134,-32.5],[137.8,-35.5],[140,-38],[144,-38.3],[146.5,-39],[150,-37.5],[151.5,-33],[153.5,-28.5],[153,-25],[150.8,-22.5],[146.3,-19],[145.4,-15],[143.5,-14],[142.5,-10.7],[141.5,-13.5],[141.6,-17],[139.5,-17.5],[136,-15.5],[137,-12],[132.5,-11.5],[130.5,-12.3],[129.5,-15],[126.5,-14],[122.5,-17],[121,-19.5],[116.7,-20.6]]],
+  ['au', [[144.6,-40.7],[148.3,-40.9],[148,-43.2],[146,-43.6]]],
+].map(([k, pts]) => ({ k, pts, box: [Math.min(...pts.map(p => p[0])), Math.max(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[1]))] }));
+
+// office coordinates (lon, lat) and which side the label goes
+const OFFICE_GEO = { HOU: [-95.4, 29.8, 'r'], ALB: [-114.1, 51.0, 'l'], DEN: [-105.0, 39.7, 'l'], CHI: [-87.6, 41.9, 'r'],
+  LON: [-0.1, 51.5, 'l'], SIN: [103.8, 1.35, 'r'], CBR: [149.1, -35.3, 'r'], BLR: [77.6, 12.97, 'l'] };
+
+function inPoly(x, y, pts) {
+  let c = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+/** Which NorthStar region a land point belongs to (null = no NorthStar presence). */
+function regionOf(k, lon, lat) {
+  if (k === 'na') return lat > 23 ? 'North America' : null;
+  if (k === 'eu') return 'Europe';
+  if (k === 'apac') return 'APAC';
+  if (k === 'au') return 'Australia';
+  if (k === 'eurasia') {
+    if (lon < 40 && lat > 34 && !(lon > 26 && lat < 42)) return 'Europe';
+    if (lon >= 60 && lat < 50) return 'APAC';
+  }
+  return null;
+}
+let DOTS = null;
+function worldDots(step) {
+  const out = [];
+  for (let lat = 82 - step / 2; lat > -56; lat -= step) {
+    for (let lon = -180 + step / 2; lon < 180; lon += step) {
+      const hit = WORLD.find(w => lon >= w.box[0] && lon <= w.box[1] && lat >= w.box[2] && lat <= w.box[3] && inPoly(lon, lat, w.pts));
+      if (hit) out.push([lon, lat, regionOf(hit.k, lon, lat)]);
+    }
+  }
+  return out;
+}
+
+// ---------- map colour settings (changed with the ⚙ Map colors button, remembered in this browser) ----------
+const MAP_PRESETS = {
+  red:    { name: 'Red (default)', stops: ['#fde3e1', '#f9b9b3', '#f28b82', '#e35d57', '#c73a36', '#9c2622'] },
+  orange: { name: 'Orange', stops: ['#feeedd', '#fdd0a2', '#fdae6b', '#f47230', '#d94801', '#8c2d04'] },
+  purple: { name: 'Purple', stops: ['#efedf5', '#d4ccec', '#b3a5e0', '#8b74d8', '#6a4ce2', '#3f2a96'] },
+  blue:   { name: 'Blue (colorblind-safe)', stops: ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#1b64be', '#0e3d7e'] },
+  teal:   { name: 'Teal', stops: ['#d6f5ee', '#a3e6d6', '#5fd0b6', '#00b894', '#008a6e', '#005a48'] },
+  gray:   { name: 'Grayscale (print)', stops: ['#eeeeee', '#cccccc', '#a6a6a6', '#7a7a7a', '#4d4d4d', '#222222'] },
+  traffic:{ name: 'Traffic light (not colorblind-safe)', stops: ['#1a9850', '#91cf60', '#fee08b', '#fdae61', '#f46d43', '#d73027'] },
+};
+const MAP_DEFAULTS = { preset: 'red', low: '#fde3e1', high: '#9c2622', style: 'smooth', min: 25, max: 55, noPresence: '#dfe3e9' };
+let MAP_CFG = { ...MAP_DEFAULTS };
+try { MAP_CFG = { ...MAP_DEFAULTS, ...JSON.parse(localStorage.getItem('ns-map-colors') || '{}') }; } catch (e) { /* storage unavailable */ }
+function saveMapCfg() { try { localStorage.setItem('ns-map-colors', JSON.stringify(MAP_CFG)); } catch (e) { /* ignore */ } }
+
+function mixHex(a, b, f) {
+  const h = (c, k) => parseInt(c.substr(1 + k * 2, 2), 16);
+  return '#' + [0, 1, 2].map(k => Math.round(h(a, k) + (h(b, k) - h(a, k)) * f).toString(16).padStart(2, '0')).join('');
+}
+/** The colour stops in use: a preset, or 6 steps between the custom low and high colours. */
+function rampStops() {
+  if (MAP_CFG.preset !== 'custom' && MAP_PRESETS[MAP_CFG.preset]) return MAP_PRESETS[MAP_CFG.preset].stops;
+  return Array.from({ length: 6 }, (_, i) => mixHex(MAP_CFG.low, MAP_CFG.high, i / 5));
+}
+function rampAt(t) {
+  const stops = rampStops(), x = Math.max(0, Math.min(1, t)) * (stops.length - 1), i = Math.floor(x);
+  return i >= stops.length - 1 ? stops[stops.length - 1] : mixHex(stops[i], stops[i + 1], x - i);
+}
+const BAND_POS = [0.12, 0.42, 0.72, 1]; // where each band sits on the ramp (Low, Moderate, Elevated, High)
+function bandIndex(v) {
+  const bands = (D && D.riskMap && D.riskMap.bands) || [{ min: 0 }, { min: 25 }, { min: 40 }, { min: 55 }];
+  let i = 0; bands.forEach((b, k) => { if (v >= b.min) i = k; }); return i;
+}
+function riskColor(v) {
+  if (MAP_CFG.style === 'bands') return rampAt(BAND_POS[bandIndex(v)]);
+  const lo = Number(MAP_CFG.min), hi = Number(MAP_CFG.max);
+  return rampAt((v - lo) / ((hi - lo) || 1));
+}
+function mapLegendScale() {
+  if (MAP_CFG.style === 'bands') {
+    const bands = D.riskMap.bands;
+    return `<span>Risk</span>` + bands.map((b, i) => `<span><i style="background:${rampAt(BAND_POS[i])}"></i>${b.name} ${i < bands.length - 1 ? b.min + '–' + (bands[i + 1].min - 1) : b.min + '+'}</span>`).join('');
+  }
+  return `<span>Risk index</span><span>${MAP_CFG.min}</span><span class="grad" style="background:linear-gradient(90deg,${rampStops().join(',')})"></span><span>${MAP_CFG.max}+</span>`;
+}
+
+function renderMapSettings() {
+  const panel = document.getElementById('map-settings');
+  const opt = (k, p) => `<button type="button" class="swatch${MAP_CFG.preset === k ? ' on' : ''}" data-preset="${k}" title="${esc(p.name)}">
+      <span class="sw-bar" style="background:linear-gradient(90deg,${p.stops.join(',')})"></span><span class="sw-name">${esc(p.name)}</span></button>`;
+  panel.innerHTML = `
+    <div class="ms-head"><b>Map colors</b> <span class="hint" style="margin:0 auto 0 10px">Changes show on the map straight away and are remembered in this browser.</span><button type="button" class="ms-x" aria-label="Close settings">×</button></div>
+    <div class="ms-grid"><div>
+    <div class="ms-label">Color theme</div>
+    <div class="swatches">${Object.entries(MAP_PRESETS).map(([k, p]) => opt(k, p)).join('')}
+      <button type="button" class="swatch${MAP_CFG.preset === 'custom' ? ' on' : ''}" data-preset="custom"><span class="sw-bar" style="background:linear-gradient(90deg,${MAP_CFG.low},${MAP_CFG.high})"></span><span class="sw-name">Custom</span></button></div>
+    </div><div>
+    <div class="ms-label">Custom colors</div>
+    <div class="ms-row"><label>Low risk <input type="color" id="ms-low" value="${MAP_CFG.low}"></label>
+      <label>High risk <input type="color" id="ms-high" value="${MAP_CFG.high}"></label>
+      <label>No presence <input type="color" id="ms-none" value="${MAP_CFG.noPresence}"></label></div>
+    <div class="ms-label">Style</div>
+    <div class="ms-row"><label><input type="radio" name="ms-style" value="smooth"${MAP_CFG.style === 'smooth' ? ' checked' : ''}> Smooth gradient</label>
+      <label><input type="radio" name="ms-style" value="bands"${MAP_CFG.style === 'bands' ? ' checked' : ''}> 4 risk bands (Low → High)</label></div>
+    </div><div>
+    <div class="ms-label">Gradient range <span style="font-weight:400;color:var(--text-muted)">(index values for the lightest and darkest color)</span></div>
+    <div class="ms-row"><label>From <input type="number" id="ms-min" min="0" max="100" value="${MAP_CFG.min}"${MAP_CFG.style === 'bands' ? ' disabled' : ''}></label>
+      <label>To <input type="number" id="ms-max" min="0" max="100" value="${MAP_CFG.max}"${MAP_CFG.style === 'bands' ? ' disabled' : ''}></label></div>
+    <div class="ms-label">Regions with these settings</div>
+    <div class="ms-preview" id="ms-preview"></div>
+    <div class="ms-foot"><button type="button" id="ms-done" class="ms-btn">Done</button><button type="button" id="ms-reset" class="ms-btn ghost">Reset to default</button></div>
+    </div></div>`;
+  document.getElementById('ms-preview').innerHTML = D.riskMap.regions.map(g => `<span><i style="background:${riskColor(g.index)}"></i>${esc(g.name)} ${g.index}</span>`).join('');
+
+  const apply = () => { saveMapCfg(); renderMap(); renderMapSettings(); };
+  panel.querySelectorAll('.swatch').forEach(b => b.onclick = () => { MAP_CFG.preset = b.dataset.preset; apply(); });
+  panel.querySelector('#ms-low').oninput = e => { MAP_CFG.low = e.target.value; MAP_CFG.preset = 'custom'; saveMapCfg(); renderMap(); };
+  panel.querySelector('#ms-high').oninput = e => { MAP_CFG.high = e.target.value; MAP_CFG.preset = 'custom'; saveMapCfg(); renderMap(); };
+  panel.querySelector('#ms-low').onchange = panel.querySelector('#ms-high').onchange = apply;
+  panel.querySelector('#ms-none').oninput = e => { MAP_CFG.noPresence = e.target.value; saveMapCfg(); renderMap(); };
+  panel.querySelectorAll('input[name="ms-style"]').forEach(r => r.onchange = () => { MAP_CFG.style = r.value; apply(); });
+  const range = () => {
+    let lo = Number(document.getElementById('ms-min').value), hi = Number(document.getElementById('ms-max').value);
+    if (!(hi > lo)) return; // ignore until the range makes sense
+    MAP_CFG.min = Math.max(0, Math.min(100, lo)); MAP_CFG.max = Math.max(0, Math.min(100, hi)); saveMapCfg(); renderMap();
+  };
+  panel.querySelector('#ms-min').oninput = panel.querySelector('#ms-max').oninput = range;
+  panel.querySelector('#ms-reset').onclick = () => { MAP_CFG = { ...MAP_DEFAULTS }; apply(); };
+  panel.querySelector('#ms-done').onclick = panel.querySelector('.ms-x').onclick = () => toggleMapSettings(false);
+}
+function toggleMapSettings(open) {
+  const panel = document.getElementById('map-settings');
+  const show = open === undefined ? panel.hidden : open;
+  panel.hidden = !show;
+  document.getElementById('map-gear').setAttribute('aria-expanded', show);
+  if (show) renderMapSettings();
+}
+
+const PART_COLORS = { 'High-risk agents': SERIES[0], 'Orphaned agents': SERIES[1], 'Training gap': SERIES[2], 'Shadow AI': SERIES[3], 'Maturity gap': SERIES[4] };
+function riskTip(r, title) {
+  return `<b>${esc(title)}</b><br>Risk index <b>${r.index}</b> (${r.band})<br>` +
+    r.parts.map(p => `<span class="dot" style="background:${PART_COLORS[p.name]}"></span> ${esc(p.name)}: +${p.points} <span style="opacity:.75">(${esc(p.detail)})</span>`).join('<br>') +
+    `<br><span style="opacity:.75">${fmtInt(r.employees)} staff · ${r.activeAgents} active agents</span>`;
+}
+
+function renderMap() {
+  const host = document.getElementById('world-map');
+  if (!host || !D.riskMap) return;
+  const W = Math.max(360, host.clientWidth || 900), H = Math.round(W * 138 / 360);
+  const step = 2.5;
+  if (!DOTS) DOTS = worldDots(step);
+  const x = lon => (lon + 180) / 360 * W, y = lat => (82 - lat) / 138 * H;
+  const r = Math.max(1.4, step / 360 * W * 0.36);
+  const regions = Object.fromEntries(D.riskMap.regions.map(g => [g.name, g]));
+  const s = svg(W, H);
+  const groups = {};
+  const layer = name => groups[name] || (groups[name] = el('g', { class: 'rg' }, s));
+  // grey land first, then coloured regions on top
+  DOTS.filter(d => !d[2] || !regions[d[2]]).forEach(d => el('circle', { cx: x(d[0]), cy: y(d[1]), r, fill: MAP_CFG.noPresence }, layer('')));
+  DOTS.filter(d => d[2] && regions[d[2]]).forEach(d => el('circle', { cx: x(d[0]), cy: y(d[1]), r, fill: riskColor(regions[d[2]].index) }, layer(d[2])));
+  Object.entries(groups).forEach(([name, g]) => {
+    if (!name) return;
+    g.addEventListener('mouseenter', e => {
+      Object.entries(groups).forEach(([n, gg]) => gg.style.opacity = n === name ? 1 : .35);
+      showTip(e, riskTip(regions[name], name + ' region'));
+    });
+    g.addEventListener('mousemove', moveTip);
+    g.addEventListener('mouseleave', () => { Object.values(groups).forEach(gg => gg.style.opacity = 1); hideTip(); });
+  });
+  // offices
+  const maxEmp = Math.max(...D.riskMap.offices.map(o => o.employees));
+  D.riskMap.offices.forEach(o => {
+    const g = OFFICE_GEO[o.id]; if (!g) return;
+    const cx = x(g[0]), cy = y(g[1]), rr = 5 + 8 * Math.sqrt(o.employees / maxEmp);
+    el('circle', { cx, cy, r: rr + 2.5, fill: 'none', stroke: '#191919', 'stroke-width': 1, opacity: .6 }, s);
+    el('circle', { cx, cy, r: rr, fill: riskColor(o.index), stroke: '#fff', 'stroke-width': 2.5 }, s);
+    const t = el('text', { x: g[2] === 'l' ? cx - rr - 6 : cx + rr + 6, y: cy + 4, 'text-anchor': g[2] === 'l' ? 'end' : 'start', class: 'office-lbl' }, s, `${o.city.split(',')[0]} ${Math.round(o.index)}`);
+    const hit = el('circle', { cx, cy, r: rr + 6, fill: 'transparent' }, s);
+    [hit, t].forEach(n => hover(n, () => riskTip(o, `${o.name} - ${o.city}`)));
+  });
+  host.innerHTML = ''; host.appendChild(s);
+
+  document.getElementById('map-legend').innerHTML =
+    mapLegendScale() +
+    D.riskMap.regions.map(g => `<span><i style="background:${riskColor(g.index)}"></i>${esc(g.name)} ${g.index} · ${g.band}</span>`).join('');
+  const legendHtml = Object.entries(PART_COLORS).map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('');
+  document.getElementById('drivers-legend').innerHTML = legendHtml;
+  document.getElementById('drivers-legend-2').innerHTML = legendHtml;
+  const keys = Object.keys(PART_COLORS);
+  const toRow = (g, label) => ({ label, values: Object.fromEntries(g.parts.map(p => [p.name, p.points])) });
+  stackedHBar(document.getElementById('region-drivers'), D.riskMap.regions.map(g => toRow(g, g.name)), keys, PART_COLORS, { labelW: 120, fmt: v => v.toFixed(1) });
+  const offs = [...D.riskMap.offices].sort((a, b) => b.index - a.index);
+  stackedHBar(document.getElementById('office-drivers'), offs.map(o => toRow(o, o.city)), keys, PART_COLORS, { labelW: 120, fmt: v => v.toFixed(1) });
+}
+
+// ---------- new agent approvals ----------
+const REC_STYLE = {
+  'Approve': ['ok', '✓', '#e3f6e6', '#006c10'], 'Approve with conditions': ['warn', '!', '#fff3d6', '#8a5a00'],
+  'Needs more info': ['info', '?', '#e6f0fc', '#1757ac'], 'Reuse existing agent': ['info', '↺', '#e6f0fc', '#1757ac'], 'Reject': ['bad', '✕', '#fde8e8', '#a8282a']
+};
+const STATUS_PILL = s => s === 'Approved' ? 'ok' : s === 'Rejected' ? 'bad' : s === 'Approved with conditions' ? 'warn' : 'info';
+
+function renderApprovals() {
+  const A = D.approvals;
+  if (!A) return;
+  document.getElementById('appr-kpis').innerHTML = [
+    ['Waiting for a decision', fmtInt(A.pending), 'agent requests in the queue'],
+    ['Would be High risk', fmtInt(A.pendingHigh), 'go to the AI Risk Committee'],
+    ['Look like duplicates', fmtInt(A.duplicates), 'an existing agent already does this'],
+    ['Value of approvable requests', fmtMoney(A.approvableValue), 'per year, if approved as recommended']
+  ].map(t => `<div class="kpi"><div class="label">${t[0]}</div><div class="value">${t[1]}</div><div class="note">${t[2]}</div></div>`).join('');
+  document.getElementById('appr-legend').innerHTML = Object.entries(A.recommendations)
+    .map(([k, n]) => `<span><span class="pill ${REC_STYLE[k][0]}">${REC_STYLE[k][1]} ${k}</span> ${n}</span>`).join('');
+  document.getElementById('appr-filter').onchange = renderApprovalTable;
+  renderApprovalTable();
+}
+
+function renderApprovalTable() {
+  const f = document.getElementById('appr-filter').value;
+  const rows = D.approvals.list.filter(r => !f || (f === 'decided' ? r.status !== 'Pending' : r.status === f));
+  document.getElementById('appr-table').innerHTML = `
+    <tr><th>Request</th><th>Agent requested</th><th>Office</th><th>Platform</th><th>Projected risk</th><th class="num">ROI</th><th>Checks passed</th><th>Duplicate?</th><th>Recommendation</th><th>Status</th></tr>` +
+    rows.map(r => `<tr class="clickable" data-req="${r.id}" title="Click to see everything needed to decide">
+      <td style="white-space:nowrap">${r.id}<br><span style="color:var(--text-muted);font-size:12px">${esc(r.submitted)}</span></td>
+      <td><b>${esc(r.name)}</b><br><span style="color:var(--text-secondary);font-size:12px">${esc(r.useCase)}</span></td>
+      <td>${esc(r.city)}</td><td>${esc(short(r.platform))}</td>
+      <td style="white-space:nowrap"><span class="tier"><span class="dot" style="background:${TIER[r.riskTier]}"></span>${r.riskTier} · ${r.riskScore}</span></td>
+      <td class="num">${fmtPct(r.roiPct)}</td>
+      <td style="white-space:nowrap"><span class="mini"><b style="width:${r.checksPassed / r.checksRequired * 100}%"></b></span>${r.checksPassed}/${r.checksRequired}</td>
+      <td>${r.duplicateOf ? '<span class="pill bad">' + r.duplicateOf + '</span>' : '<span style="color:var(--text-muted)">No</span>'}</td>
+      <td><span class="pill ${REC_STYLE[r.recommendation][0]}">${REC_STYLE[r.recommendation][1]} ${esc(r.recommendation)}</span></td>
+      <td><span class="pill ${STATUS_PILL(r.status)}">${esc(r.status)}</span></td></tr>`).join('') +
+    (rows.length ? '' : '<tr><td colspan="10" style="color:var(--text-muted)">Nothing here.</td></tr>');
+  document.getElementById('appr-table').onclick = e => { const tr = e.target.closest('tr[data-req]'); if (tr) applyView({ type: 'request', key: tr.dataset.req }, 'approvals'); };
+}
+
+function renderRequestFocus(panel, id) {
+  const r = D.approvals.list.find(x => x.id === id);
+  if (!r) { panel.innerHTML = focusHead('Simple view', id, 'Request not found'); return; }
+  const st = REC_STYLE[r.recommendation];
+  const icon = c => c.status === 'pass' ? ['✓', '#0aac23'] : c.status === 'pending' ? ['…', '#e0a100'] : c.status === 'fail' ? ['✕', '#dc3c3d'] : ['–', '#c8cdd5'];
+  const dup = r.duplicateOf ? r.similar.find(x => x.id === r.duplicateOf) : null;
+  const verdict = dup
+    ? `<b>No, reuse what exists.</b> ${esc(dup.id)} <b>${esc(dup.name)}</b> already does this job (${Math.round(dup.similarity * 100)}% name match, ${fmtInt(dup.runs)} runs/month). Share or extend it instead of building another agent.`
+    : r.similar.length ? `<b>Yes, this would be a new capability.</b> ${r.similar.length} related agent${r.similar.length > 1 ? 's exist' : ' exists'}, but none does the same job.`
+    : `<b>Yes, this would be a new capability.</b> No existing agent does anything similar.`;
+  const net = r.annualValue - r.annualCost;
+
+  panel.innerHTML = focusHead('Simple view · New agent request', `${r.id} ${r.name}`,
+      `Requested by ${esc(r.requestedBy)} on ${esc(r.submitted)} · ${esc(r.city)} · ${esc(r.bu)} · ${esc(short(r.platform))}<br>${esc(r.useCase)}`) +
+    `<div class="rec-box" style="background:${st[2]};color:${st[3]}"><div class="ico">${st[1]}</div><div>
+       <div style="font-size:12px;font-weight:600;opacity:.8">RECOMMENDATION</div><div class="big">${esc(r.recommendation)}</div>
+       <ul>${r.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+       <div style="margin-top:6px;font-size:13px">Who decides: <b>${esc(r.approver)}</b> · Current status: <span class="pill ${STATUS_PILL(r.status)}">${esc(r.status)}</span>${r.decidedAt ? ' on ' + esc(r.decidedAt) : ''}${r.decisionNote ? ' · "' + esc(r.decisionNote) + '"' : ''}</div></div></div>
+     <div class="ftiles">
+       ${tile('Projected risk', `<span class="tier" style="font-size:22px"><span class="dot" style="width:14px;height:14px;background:${TIER[r.riskTier]}"></span>${r.riskTier}</span>`, `score ${r.riskScore} of 11 if approved`)}
+       ${tile('Value per year', fmtMoney(r.annualValue), `${fmtInt(r.expectedUsers)} users × ${r.hoursSaved} hrs/week saved`)}
+       ${tile('Cost per year', fmtMoney(r.annualCost), `build ${fmtMoney(r.buildCost)} + run ${fmtMoney(r.runCost)}/yr`)}
+       ${tile('Return', fmtPct(r.roiPct), r.paybackMonths != null ? 'pays back in ' + r.paybackMonths.toFixed(1) + ' months' : '', r.roiPct > 0 ? null : 'var(--critical)')}
+     </div>
+     <div class="grid g2">
+       <div class="card"><h3>Approval checklist</h3><div class="hint">${r.checksPassed} of ${r.checksRequired} required checks passed</div>
+         ${r.checks.map(c => { const [i, col] = icon(c); return `<div class="chk"><div class="i" style="background:${col}">${i}</div><div class="n" style="${c.status === 'n/a' ? 'color:var(--text-muted)' : ''}">${esc(c.check)}${c.status === 'n/a' ? ' <span style="font-weight:400">(not required)</span>' : ''}</div><div class="d">${esc(c.detail)}</div></div>`; }).join('')}
+       </div>
+       <div class="card"><h3>Should we add another agent?</h3><div class="hint">Compared with all ${fmtInt(D.agents.active)} active agents</div>
+         <div class="plain" style="margin:0 0 12px">${verdict}</div>
+         ${r.similar.length ? `<div class="hint" style="margin-bottom:4px">How closely existing agents match this request</div><div id="f-similar"></div>
+         <table style="margin-top:6px"><tr><th>Agent</th><th>Office</th><th>Owner</th><th>Status</th><th>Risk</th></tr>
+           ${r.similar.map(x => `<tr><td>${x.id} ${esc(x.name)}</td><td>${x.office}</td><td>${x.owner ? esc(x.owner) : '<span class="pill bad">none</span>'}</td><td>${esc(x.status)}</td><td><span class="tier"><span class="dot" style="background:${TIER[x.tier]}"></span>${x.tier}</span></td></tr>`).join('')}</table>` : ''}
+       </div>
+       <div class="card"><h3>Money per year</h3><div class="hint">Projected, using ${esc(short(r.platform))} rates from the AI_Models sheet</div><div id="f-req-money"></div></div>
+       <div class="card"><h3>Risk if approved: score ${r.riskScore}</h3><div class="hint">Same scoring as live agents. Each red block adds one point.</div>${riskBlocks(r.factors, r.riskScore)}</div>
+     </div>
+     <div class="card" style="margin-top:14px"><h3>Record the decision</h3><div class="hint">Saved to approval_decisions.csv next to the Excel file, so it survives a restart.</div>
+       <div class="decide"><input id="dec-note" placeholder="Note for the requester (optional), e.g. conditions or reason" value="${esc(r.decisionNote)}">
+         <button type="button" data-d="Approved" style="background:#0a8f1e">✓ Approve</button>
+         <button type="button" data-d="Approved with conditions" style="background:#b07800">! Approve with conditions</button>
+         <button type="button" data-d="Rejected" style="background:#c8302f">✕ Reject</button>
+         <button type="button" data-d="Pending" style="background:#6b7280">↺ Reset to pending</button></div>
+       <div class="hint" id="dec-msg" style="margin-top:8px"></div></div>`;
+
+  simpleBars(document.getElementById('f-req-money'), [
+    { label: 'Value created', value: r.annualValue, color: SERIES[0] },
+    { label: 'Cost to build + run', value: -r.annualCost, color: SERIES[1], tip: `Build cost spread over the amortization period plus yearly run cost: ${fmtMoney(r.annualCost)}` },
+    { label: 'Net per year', value: net, color: net >= 0 ? '#0e3d7e' : '#dc3c3d' }
+  ], fmtMoney, { labelW: 150 });
+  if (r.similar.length) simpleBars(document.getElementById('f-similar'), r.similar.map(x => ({
+    label: x.id, value: x.similarity, color: x.id === r.duplicateOf ? '#dc3c3d' : '#9aa3af', tip: `${esc(x.name)}: ${Math.round(x.similarity * 100)}% name match`
+  })), fmtPct, { max: 1, labelW: 80, target: 0.75, targetLabel: 'Duplicate line 75%' });
+
+  panel.querySelectorAll('.decide button').forEach(b => b.onclick = async () => {
+    const note = document.getElementById('dec-note').value;
+    const res = await fetch('/api/decision', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: `${r.id}\n${b.dataset.d}\n${note}` });
+    const out = await res.json();
+    if (out.error) { document.getElementById('dec-msg').textContent = out.error; return; }
+    await load(); // refreshes the queue and this view
+    const msg = document.getElementById('dec-msg');
+    if (msg) msg.textContent = b.dataset.d === 'Pending' ? 'Reset to pending.' : `Recorded: ${b.dataset.d}.`;
+  });
+}
+
+// ---------- chatbot ----------
+const chat = document.getElementById('chat'), msgs = document.getElementById('msgs');
+function addMsg(text, who) {
+  const d = document.createElement('div'); d.className = 'm ' + who; d.textContent = text;
+  msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+}
+async function ask(text) {
+  if (!text.trim()) return;
+  addMsg(text, 'me');
+  try {
+    const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text });
+    const r = await res.json();
+    addMsg(r.reply, 'bot');
+    if (r.view) {
+      applyView(r.view, r.focus);
+      const sec = document.getElementById(r.focus || (VIEW && VIEW.section) || 'kpis');
+      if (sec && r.view.type !== 'reset') { sec.classList.add('flash'); setTimeout(() => sec.classList.remove('flash'), 1800); }
+    } else if (r.focus) {
+      if (VIEW && VIEW.section === r.focus) restoreView(true); // asking about the whole section shows the full view again
+      const sec = document.getElementById(r.focus);
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      sec.classList.add('flash'); setTimeout(() => sec.classList.remove('flash'), 1800);
+    }
+    if (/^(reload|refresh)/i.test(text.trim())) load();
+    if (r.action === 'mapSettings') setTimeout(() => toggleMapSettings(true), 400);
+  } catch (e) { addMsg('The server did not respond. Is the Java app running?', 'bot'); }
+}
+document.getElementById('chat-btn').onclick = () => {
+  chat.classList.toggle('open');
+  if (chat.classList.contains('open') && !msgs.children.length)
+    addMsg("Hi, I'm NorthStar Navigator. I answer questions from the governance data.\nTry a button below or type 'help'.", 'bot');
+  document.getElementById('chat-in').focus();
+};
+document.getElementById('chat-x').onclick = () => chat.classList.remove('open');
+document.getElementById('chat-form').onsubmit = e => { e.preventDefault(); const i = document.getElementById('chat-in'); ask(i.value); i.value = ''; };
+document.getElementById('chips').innerHTML = ['summary', 'map', 'approvals', 'roi', 'training', 'risk', 'shadow', 'maturity', 'help']
+  .map(c => `<button type="button">${c}</button>`).join('') + '<button type="button">chart claude</button><button type="button">chart AG-0007</button><button type="button">review REQ-1001</button>';
+document.getElementById('chips').innerHTML += '<button type="button" id="back-chip" style="display:none;background:#0e3d7e;color:#fff">← back</button>';
+document.querySelectorAll('#chips button').forEach(b => b.onclick = () => ask(b.id === 'back-chip' ? 'back' : b.textContent));
+
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (D) { renderRoi(); renderUsage(); renderAgents(); renderTraining(); renderShadow(); renderMap(); renderFocus(); } }, 200); });
+load();
+</script>
+</body>
+</html>
